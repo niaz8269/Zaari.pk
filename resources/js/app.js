@@ -169,6 +169,7 @@ Alpine.data('searchBox', () => ({
 }));
 
 import './components';
+import './lead-popup';
 import './motion';
 
 window.Alpine = Alpine;

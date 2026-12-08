@@ -22,7 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo(fn (Request $request) => $request->is('admin*') ? route('login', ['to' => 'admin']) : route('login'));
         $middleware->redirectUsersTo(fn (Request $request) => $request->user()?->isStaff() ? route('admin.dashboard') : route('account.dashboard'));
         // Cart cookie is a random token; it must not be encrypted so CartService can read it raw.
-        $middleware->encryptCookies(except: ['zaari_cart']);
+        $middleware->encryptCookies(except: ['zaari_cart', 'zaari_lead', 'zaari_lead_x']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

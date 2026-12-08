@@ -27,6 +27,8 @@ Route::post('/cart/update', [CartController::class, 'update'])->name('cart.updat
 Route::post('/cart/remove', [CartController::class, 'remove'])->name('cart.remove')->middleware('throttle:120,1,cart.remove');
 Route::post('/cart/coupon', [CartController::class, 'coupon'])->name('cart.coupon')->middleware('throttle:20,1,cart.coupon');
 Route::post('/back-in-stock', [CartController::class, 'backInStock'])->name('back-in-stock')->middleware('throttle:10,1,back-in-stock');
+Route::post('/leads', [\App\Http\Controllers\LeadController::class, 'store'])->name('leads.store')->middleware('throttle:12,1,leads.store');
+Route::get('/whatsapp-optout/{token}', [\App\Http\Controllers\LeadController::class, 'optOut'])->name('leads.optout');
 
 // ---------- Wishlist ----------
 Route::get('/wishlist', [CartController::class, 'wishlist'])->name('wishlist');

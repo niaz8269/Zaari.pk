@@ -41,7 +41,7 @@ return [
 
     'roles' => [
         'admin' => ['*'],
-        'manager' => ['dashboard', 'products', 'inventory', 'orders', 'customers', 'marketing', 'cms', 'returns', 'reviews', 'procurement', 'sorting'],
+        'manager' => ['dashboard', 'products', 'inventory', 'orders', 'customers', 'marketing', 'cms', 'returns', 'reviews', 'procurement', 'sorting', 'leads', 'leads_marketing'],
         'staff' => ['dashboard', 'orders', 'inventory', 'returns', 'sorting'],
     ],
 
