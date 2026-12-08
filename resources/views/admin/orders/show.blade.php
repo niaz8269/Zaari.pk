@@ -11,7 +11,7 @@
             <h2 class="text-2xl">Items</h2>
             <table class="mt-3 w-full text-left text-sm"><thead class="text-xs uppercase text-mute"><tr><th class="py-2">Item</th><th>SKU</th><th>Qty</th><th class="text-right">Total</th></tr></thead>
             <tbody>@foreach($order->items as $i)<tr class="border-t border-line"><td class="py-2">{{ $i->name }}<p class="text-xs text-mute">{{ $i->color }} / {{ $i->size }} @ {{ pkr($i->unit_price) }}</p></td><td class="text-xs">{{ $i->sku }}</td><td>{{ $i->quantity }}</td><td class="text-right">{{ pkr($i->total) }}</td></tr>@endforeach</tbody></table>
-            <dl class="mt-3 ml-auto max-w-xs space-y-1 border-t border-line pt-3 text-sm"><div class="flex justify-between"><dt>Subtotal</dt><dd>{{ pkr($order->subtotal) }}</dd></div>@if($order->discount)<div class="flex justify-between"><dt>Discount {{ $order->coupon_code }}</dt><dd>−{{ pkr($order->discount) }}</dd></div>@endif<div class="flex justify-between"><dt>Shipping</dt><dd>{{ pkr($order->shipping) }}</dd></div><div class="flex justify-between font-semibold"><dt>Total</dt><dd>{{ pkr($order->total) }}</dd></div></dl>
+            <dl class="mt-3 ml-auto max-w-xs space-y-1 border-t border-line pt-3 text-sm"><div class="flex justify-between"><dt>Subtotal</dt><dd>{{ pkr($order->subtotal) }}</dd></div>@if($order->discount)<div class="flex justify-between"><dt>Discount {{ $order->coupon_code }}</dt><dd>−{{ pkr($order->discount) }}</dd></div>@endif<div class="flex justify-between"><dt>Shipping</dt><dd>{{ pkr($order->shipping) }}</dd></div>@if($order->cod_fee > 0)<div class="flex justify-between"><dt>COD fee</dt><dd>{{ pkr($order->cod_fee) }}</dd></div>@endif<div class="flex justify-between font-semibold"><dt>Total</dt><dd>{{ pkr($order->total) }}</dd></div></dl>
         </section>
 
         <section class="border border-line bg-white p-6">
@@ -34,6 +34,16 @@
     <aside class="space-y-6">
         <section class="border border-line bg-white p-6">
             <h2 class="text-2xl">Fulfilment</h2>
+            @if($order->cancel_requested_at && in_array($order->status, ['confirmed', 'processing']))
+            <div class="mt-3 border border-sale/30 bg-red-50 p-4 text-sm" role="alert">
+                <p class="font-medium text-sale">Customer asked to cancel ({{ $order->cancel_requested_at->format('d M H:i') }})</p>
+                @if($order->cancel_reason)<p class="mt-1">“{{ $order->cancel_reason }}”</p>@endif
+                <form method="post" action="{{ route('admin.orders.cancel-request', $order) }}" class="mt-3 flex flex-wrap gap-2">@csrf
+                    <button name="decision" value="approve" class="btn-dark !px-4 !py-2" onclick="return confirm('Cancel this order and return the stock?')">Approve and cancel</button>
+                    <button name="decision" value="decline" class="btn-line !px-4 !py-2">Decline</button>
+                </form>
+            </div>
+            @endif
             <form method="post" action="{{ route('admin.orders.update', $order) }}" class="mt-3 space-y-3">@csrf @method('PUT')
                 <div><label class="label" for="status">Order status</label><select id="status" name="status" class="field">@foreach(config('zaari.order_statuses') as $s)<option value="{{ $s }}" @selected($order->status === $s)>{{ ucfirst($s) }}</option>@endforeach</select>
                     <p class="mt-1 text-xs text-mute">Cancelling restores stock. Delivered COD orders are marked paid.</p></div>

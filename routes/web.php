@@ -17,41 +17,41 @@ Route::get('/collections/{collection}', [ShopController::class, 'collection'])->
 Route::get('/product/{product}', [ShopController::class, 'product'])->name('product.show');
 Route::get('/product/{product}/quick', [ShopController::class, 'quick'])->name('product.quick');
 Route::get('/search', [ShopController::class, 'search'])->name('search');
-Route::get('/search/suggest', [ShopController::class, 'suggest'])->name('search.suggest')->middleware('throttle:120,1');
+Route::get('/search/suggest', [ShopController::class, 'suggest'])->name('search.suggest')->middleware('throttle:120,1,search.suggest');
 
 // ---------- Cart ----------
 Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
 Route::get('/cart/drawer', [CartController::class, 'drawer'])->name('cart.drawer');
-Route::post('/cart/add', [CartController::class, 'add'])->name('cart.add')->middleware('throttle:60,1');
-Route::post('/cart/update', [CartController::class, 'update'])->name('cart.update')->middleware('throttle:120,1');
-Route::post('/cart/remove', [CartController::class, 'remove'])->name('cart.remove')->middleware('throttle:120,1');
-Route::post('/cart/coupon', [CartController::class, 'coupon'])->name('cart.coupon')->middleware('throttle:20,1');
-Route::post('/back-in-stock', [CartController::class, 'backInStock'])->name('back-in-stock')->middleware('throttle:10,1');
+Route::post('/cart/add', [CartController::class, 'add'])->name('cart.add')->middleware('throttle:60,1,cart.add');
+Route::post('/cart/update', [CartController::class, 'update'])->name('cart.update')->middleware('throttle:120,1,cart.update');
+Route::post('/cart/remove', [CartController::class, 'remove'])->name('cart.remove')->middleware('throttle:120,1,cart.remove');
+Route::post('/cart/coupon', [CartController::class, 'coupon'])->name('cart.coupon')->middleware('throttle:20,1,cart.coupon');
+Route::post('/back-in-stock', [CartController::class, 'backInStock'])->name('back-in-stock')->middleware('throttle:10,1,back-in-stock');
 
 // ---------- Wishlist ----------
 Route::get('/wishlist', [CartController::class, 'wishlist'])->name('wishlist');
-Route::post('/wishlist/toggle', [CartController::class, 'wishlistToggle'])->name('wishlist.toggle')->middleware('throttle:60,1');
+Route::post('/wishlist/toggle', [CartController::class, 'wishlistToggle'])->name('wishlist.toggle')->middleware('throttle:60,1,wishlist.toggle');
 
 // ---------- Checkout & orders ----------
 Route::get('/checkout', [CheckoutController::class, 'show'])->name('checkout');
 Route::get('/checkout/quote', [CheckoutController::class, 'quote'])->name('checkout.quote');
-Route::post('/checkout', [CheckoutController::class, 'place'])->name('checkout.place')->middleware('throttle:10,1');
+Route::post('/checkout', [CheckoutController::class, 'place'])->name('checkout.place')->middleware('throttle:10,1,checkout.place');
 Route::get('/order/{token}/thanks', [CheckoutController::class, 'thanks'])->name('order.thanks');
-Route::post('/order/{token}/proof', [CheckoutController::class, 'proof'])->name('order.proof')->middleware('throttle:10,1');
+Route::post('/order/{token}/proof', [CheckoutController::class, 'proof'])->name('order.proof')->middleware('throttle:10,1,order.proof');
 Route::get('/track-order', [CheckoutController::class, 'lookup'])->name('order.lookup');
-Route::post('/track-order', [CheckoutController::class, 'lookup'])->middleware('throttle:15,1');
+Route::post('/track-order', [CheckoutController::class, 'lookup'])->middleware('throttle:15,1,track-order');
 Route::get('/track/{token}', [CheckoutController::class, 'track'])->name('order.track');
 
 // ---------- Auth ----------
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:8,1');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:8,1,login');
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
-    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:6,1');
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:6,1,register');
     Route::get('/forgot-password', [AuthController::class, 'showForgot'])->name('password.request');
-    Route::post('/forgot-password', [AuthController::class, 'sendReset'])->name('password.email')->middleware('throttle:5,1');
+    Route::post('/forgot-password', [AuthController::class, 'sendReset'])->name('password.email')->middleware('throttle:5,1,password.email');
     Route::get('/reset-password/{token}', [AuthController::class, 'showReset'])->name('password.reset');
-    Route::post('/reset-password', [AuthController::class, 'reset'])->name('password.update')->middleware('throttle:6,1');
+    Route::post('/reset-password', [AuthController::class, 'reset'])->name('password.update')->middleware('throttle:6,1,password.update');
 });
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout')->middleware('auth');
 
@@ -66,6 +66,7 @@ Route::middleware('auth')->prefix('account')->name('account.')->group(function (
     Route::post('/password', [AccountController::class, 'updatePassword'])->name('password.update');
     Route::get('/addresses', [AccountController::class, 'addresses'])->name('addresses');
     Route::post('/addresses', [AccountController::class, 'storeAddress'])->name('addresses.store');
+    Route::put('/addresses/{address}', [AccountController::class, 'updateAddress'])->name('addresses.update');
     Route::delete('/addresses/{address}', [AccountController::class, 'destroyAddress'])->name('addresses.destroy');
     Route::get('/returns', [AccountController::class, 'returns'])->name('returns');
     Route::get('/orders/{order:number}/return', [AccountController::class, 'returnCreate'])->name('returns.create');

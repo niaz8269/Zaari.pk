@@ -7,12 +7,18 @@ use App\Http\Controllers\Admin\MiscController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ResourceController;
+use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\ReturnController;
 use App\Http\Controllers\Admin\SettingsController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin')->name('admin.')->middleware(['auth', 'staff'])->group(function () {
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard')->middleware('staff:dashboard');
+
+    Route::middleware('staff:dashboard')->group(function () {
+        Route::get('reports', [ReportController::class, 'index'])->name('reports');
+        Route::get('reports/{key}/export', [ReportController::class, 'export'])->name('reports.export');
+    });
 
     Route::middleware('staff:products')->group(function () {
         Route::get('products', [ProductController::class, 'index'])->name('products.index');
@@ -42,6 +48,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'staff'])->group(fun
         Route::get('orders/{order}', [OrderController::class, 'show'])->name('orders.show');
         Route::put('orders/{order}', [OrderController::class, 'update'])->name('orders.update');
         Route::post('orders/{order}/payment', [OrderController::class, 'payment'])->name('orders.payment');
+        Route::post('orders/{order}/cancel-request', [OrderController::class, 'cancelRequest'])->name('orders.cancel-request');
         Route::get('orders/{order}/proof', [OrderController::class, 'proof'])->name('orders.proof');
         Route::get('orders/{order}/invoice', [OrderController::class, 'invoice'])->name('orders.invoice');
     });

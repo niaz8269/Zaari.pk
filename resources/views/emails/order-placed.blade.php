@@ -5,6 +5,7 @@
 <tr><td>{{ $i->name }} — {{ $i->color }} / {{ $i->size }} × {{ $i->quantity }}</td><td align="right">Rs. {{ number_format($i->total) }}</td></tr>
 @endforeach
 <tr><td>Shipping</td><td align="right">Rs. {{ number_format($order->shipping) }}</td></tr>
+@if($order->cod_fee > 0)<tr><td>COD fee</td><td align="right">Rs. {{ number_format($order->cod_fee) }}</td></tr>@endif
 <tr><td><strong>Total</strong></td><td align="right"><strong>Rs. {{ number_format($order->total) }}</strong></td></tr>
 </table>
 <p>Payment: {{ config('zaari.payment_methods')[$order->payment_method] ?? $order->payment_method }}.

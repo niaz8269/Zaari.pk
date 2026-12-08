@@ -52,15 +52,35 @@ class OrderController extends Controller
             'admin_note' => 'nullable|string|max:2000',
             'note' => 'nullable|string|max:255',
         ]);
-        $order->update(['courier' => $data['courier'] ?? null, 'tracking_number' => $data['tracking_number'] ?? null, 'admin_note' => $data['admin_note'] ?? null]);
+        // All or nothing: if the status change is refused, courier/tracking/note are not saved either.
         try {
-            $this->orders->changeStatus($order, $data['status'], auth()->id(), $data['note'] ?? null);
+            \Illuminate\Support\Facades\DB::transaction(function () use ($order, $data) {
+                $order->update(['courier' => $data['courier'] ?? null, 'tracking_number' => $data['tracking_number'] ?? null, 'admin_note' => $data['admin_note'] ?? null]);
+                $this->orders->changeStatus($order, $data['status'], auth()->id(), $data['note'] ?? null);
+            });
         } catch (\DomainException $e) {
-            return back()->withErrors(['status' => $e->getMessage()]);
+            return back()->withErrors(['status' => $e->getMessage()])->withInput();
         }
         Admin::log('order_updated', $order, "{$order->number} → {$data['status']}");
 
         return back()->with('status', 'Order updated.');
+    }
+
+    public function cancelRequest(Request $request, Order $order)
+    {
+        $data = $request->validate(['decision' => 'required|in:approve,decline']);
+        abort_unless($order->cancel_requested_at, 404);
+        try {
+            if ($data['decision'] === 'approve') {
+                $this->orders->changeStatus($order, 'cancelled', auth()->id(), 'Cancellation approved: '.($order->cancel_reason ?: 'customer request'));
+            } else {
+                $this->orders->declineCancellation($order, auth()->id());
+            }
+        } catch (\DomainException $e) {
+            return back()->withErrors(['status' => $e->getMessage()]);
+        }
+
+        return back()->with('status', $data['decision'] === 'approve' ? 'Order cancelled and stock returned.' : 'Cancellation request declined.');
     }
 
     public function payment(Request $request, Order $order)

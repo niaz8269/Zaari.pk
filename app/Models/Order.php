@@ -12,6 +12,7 @@ class Order extends Model
         'placed_at' => 'datetime',
         'delivered_at' => 'datetime',
         'cancelled_at' => 'datetime',
+        'cancel_requested_at' => 'datetime',
         'stock_deducted' => 'boolean',
     ];
 

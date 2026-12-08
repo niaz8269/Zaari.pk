@@ -121,6 +121,9 @@
 
         {{-- Grid --}}
         <div>
+            @if(!empty($searchCorrected))
+                <p class="mb-5 border-l-2 border-gold bg-white px-4 py-3 text-sm" role="status">Showing results for <strong>{{ $searchCorrected }}</strong>. <a class="underline" href="{{ route('search', ['q' => $term, 'exact' => 1]) }}">Search instead for “{{ $term }}”</a></p>
+            @endif
             @if($products->isEmpty())
                 <div class="border border-line bg-white p-12 text-center" data-reveal="scale">
                     <h2 class="text-3xl">{{ $term !== null ? 'No results found' : 'No products match your filters' }}</h2>

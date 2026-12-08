@@ -44,7 +44,9 @@ class CheckoutController extends Controller
         $provinces = config('zaari.provinces');
         $methods = $this->methods();
 
-        return view('shop.checkout', compact('summary', 'prefill', 'provinces', 'methods', 'addresses'));
+        $idem = old('idempotency_key') ?: (string) \Illuminate\Support\Str::uuid();
+
+        return view('shop.checkout', compact('summary', 'prefill', 'provinces', 'methods', 'addresses', 'idem'));
     }
 
     public function quote(Request $request)
@@ -54,7 +56,7 @@ class CheckoutController extends Controller
         return response()->json([
             'shipping' => $s['shipping'], 'shipping_text' => $s['shipping'] ? pkr($s['shipping']) : 'Free',
             'eta' => $this->shipping->etaText($s['shipping_quote']),
-            'cod_fee' => $s['cod_fee'], 'total' => $s['total'], 'total_text' => pkr($s['total']),
+            'cod_fee' => $s['cod_fee'], 'discount' => $s['discount'], 'coupon' => $s['coupon'], 'total' => $s['total'], 'total_text' => pkr($s['total']),
         ]);
     }
 
@@ -63,9 +65,9 @@ class CheckoutController extends Controller
         $data = $request->validate([
             'customer_name' => 'required|string|min:2|max:100',
             'email' => 'nullable|email|max:190',
-            'phone' => ['required', 'regex:/^(?:\+92|0092|92|0)?3\d{2}[-\s]?\d{7}$/'],
+            'phone' => ['required', new \App\Rules\PakistaniMobile],
             'ship_name' => 'nullable|string|max:100',
-            'ship_phone' => ['nullable', 'regex:/^(?:\+92|0092|92|0)?3\d{2}[-\s]?\d{7}$/'],
+            'ship_phone' => ['nullable', new \App\Rules\PakistaniMobile],
             'ship_province' => ['required', Rule::in(array_keys(config('zaari.provinces')))],
             'ship_city' => 'required|string|min:2|max:80',
             'ship_address' => 'required|string|min:8|max:500',
@@ -75,6 +77,7 @@ class CheckoutController extends Controller
             'save_address' => 'nullable|boolean',
             'marketing_consent' => 'nullable|boolean',
             'terms' => 'accepted',
+            'idempotency_key' => 'nullable|string|max:64',
         ], [
             'phone.regex' => 'Enter a valid Pakistani mobile number, e.g. 0300 1234567.',
             'ship_phone.regex' => 'Enter a valid Pakistani mobile number, e.g. 0300 1234567.',
@@ -97,7 +100,7 @@ class CheckoutController extends Controller
     /** Normalise any accepted Pakistani mobile format to 03XXXXXXXXX. */
     public static function normalizePhone(?string $phone): ?string
     {
-        $d = preg_replace('/D/', '', (string) $phone);
+        $d = preg_replace('/\D/', '', (string) $phone);
         if ($d === '') return null;
         if (str_starts_with($d, '0092')) $d = substr($d, 4);
         elseif (str_starts_with($d, '92') && strlen($d) === 12) $d = substr($d, 2);

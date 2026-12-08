@@ -8,7 +8,7 @@
         <div class="is-done mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-ok text-white"><svg class="check-draw h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
         <p class="eyebrow mt-6">Order confirmed</p>
         <h1 class="mt-3 text-4xl lg:text-5xl">Thank you, {{ explode(' ', $order->customer_name)[0] }}.</h1>
-        <p class="mx-auto mt-4 max-w-xl text-[15px] leading-7 text-charcoal">Your order <strong>{{ $order->number }}</strong> has been received. @if($order->email)A confirmation has been sent to {{ $order->email }}.@endif</p>
+        <p class="mx-auto mt-4 max-w-xl text-[15px] leading-7 text-charcoal">Your order <strong>{{ $order->number }}</strong> has been received. @if($order->email)A confirmation email is on its way to {{ $order->email }}.@else Save the tracking link below so you can follow your order.@endif</p>
     </div>
 
     @if($order->payment_method === 'bank_transfer' && $order->payment_status !== 'paid')

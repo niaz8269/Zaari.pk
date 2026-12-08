@@ -67,7 +67,7 @@
             @error('coupon')<p class="err">{{ $message }}</p>@enderror
 
             <a href="{{ route('checkout') }}" class="btn-dark mt-5 w-full">Checkout</a>
-            <p class="mt-3 text-center text-xs text-mute">Cash on Delivery · {{ setting('exchange_window_days', 7) }}-day size exchange</p>
+            <p class="mt-3 text-center text-xs text-mute">Cash on Delivery · {{ setting('return_window_days', 7) }}-day size exchange</p>
         </aside>
     </div>
     @endif

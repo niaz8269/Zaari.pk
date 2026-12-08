@@ -20,7 +20,7 @@
         <div class="mt-3 space-y-3">
             <div><label class="label" for="status">Status</label><select id="status" name="status" form="rf" class="field">@foreach(['requested', 'approved', 'rejected', 'received', 'completed'] as $s)<option value="{{ $s }}" @selected($return->status === $s)>{{ ucfirst($s) }}</option>@endforeach</select>
                 <p class="mt-1 text-xs text-mute">"Completed" restocks returned items (if ticked) and, for exchanges, deducts the replacement size.</p></div>
-            <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="restock" form="rf" value="1" checked> Item is resellable: restock on completion</label>
+            <label class="flex items-center gap-2 text-sm"><input type="hidden" name="restock" form="rf" value="0"><input type="checkbox" name="restock" form="rf" value="1" checked> Item is resellable: restock on completion</label>
             @if($return->type === 'return')<div><label class="label" for="refund_amount">Refund amount (Rs.)</label><input id="refund_amount" type="number" name="refund_amount" form="rf" value="{{ $return->refund_amount }}" class="field"><p class="mt-1 text-xs text-mute">Refunds are issued manually (bank/COD cash back); record the amount here.</p></div>@endif
             <div><label class="label" for="admin_note">Message to customer / note</label><textarea id="admin_note" name="admin_note" form="rf" rows="3" class="field">{{ $return->admin_note }}</textarea></div>
             <button form="rf" class="btn-dark w-full">Save</button>

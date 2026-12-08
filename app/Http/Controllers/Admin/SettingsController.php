@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use App\Support\Admin;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class SettingsController extends Controller
 {
@@ -38,6 +39,7 @@ class SettingsController extends Controller
             ],
             'Brand story (homepage)' => [
                 'brand_story_title' => ['Heading', 'text'], 'brand_story_body' => ['Text', 'textarea'],
+                'brand_story_image' => ['Photo (JPG, PNG or WebP; leave empty to keep the current one)', 'image'],
             ],
             'Social & integrations' => [
                 'instagram_url' => ['Instagram URL', 'text'], 'facebook_url' => ['Facebook URL', 'text'], 'tiktok_url' => ['TikTok URL', 'text'],
@@ -51,12 +53,50 @@ class SettingsController extends Controller
         return view('admin.settings', ['schema' => self::schema()]);
     }
 
+    /** Validation rules built from the schema so every field is checked on the server. */
+    protected function rules(): array
+    {
+        $rules = [];
+        foreach (self::schema() as $fields) {
+            foreach ($fields as $key => $def) {
+                $rules[$key] = match (true) {
+                    $def[1] === 'checkbox' => ['nullable', 'boolean'],
+                    $def[1] === 'select' => ['nullable', Rule::in(array_keys($def[2]))],
+                    $def[1] === 'number' => ['nullable', 'integer', 'min:0', 'max:10000000'],
+                    $def[1] === 'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+                    str_ends_with($key, '_email') => ['nullable', 'email:rfc', 'max:190'],
+                    str_ends_with($key, '_url') => ['nullable', 'url', 'max:300'],
+                    $key === 'whatsapp_number' => ['nullable', 'regex:/^[0-9+\s-]{10,16}$/'],
+                    $key === 'ga4_id' => ['nullable', 'regex:/^G-[A-Z0-9]{4,20}$/'],
+                    $key === 'meta_pixel_id' => ['nullable', 'regex:/^[0-9]{6,20}$/'],
+                    $def[1] === 'textarea' => ['nullable', 'string', 'max:2000'],
+                    default => ['nullable', 'string', 'max:300'],
+                };
+            }
+        }
+
+        return $rules;
+    }
+
     public function update(Request $request)
     {
+        $request->validate($this->rules(), [
+            '*.email' => 'Enter a valid email address.',
+            '*.url' => 'Enter a full web address starting with https://',
+            'ga4_id.regex' => 'Use the format G-XXXXXXXXXX.',
+            'meta_pixel_id.regex' => 'The pixel ID is digits only.',
+            'whatsapp_number.regex' => 'Enter digits with country code, e.g. 923001234567.',
+        ]);
+        if (! $request->boolean('cod_enabled') && ! $request->boolean('bank_transfer_enabled')) {
+            return back()->withErrors(['cod_enabled' => 'Keep at least one payment method enabled, or customers cannot check out.'])->withInput();
+        }
+
         foreach (self::schema() as $fields) {
             foreach ($fields as $key => $def) {
                 if ($def[1] === 'checkbox') {
                     Setting::put($key, $request->boolean($key) ? 1 : 0);
+                } elseif ($def[1] === 'image') {
+                    if ($request->hasFile($key)) Setting::put($key, \App\Support\ImageService::store($request->file($key), 'brand'));
                 } elseif ($request->has($key)) {
                     $val = $request->input($key);
                     if ($def[1] === 'number') $val = max(0, (int) $val);

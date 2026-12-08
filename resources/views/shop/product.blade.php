@@ -140,6 +140,20 @@
     @if($product->in_stock)<button class="btn-dark !px-5 !py-3" @click="document.querySelector('[data-buy-anchor]')?.scrollIntoView({ block: 'center', behavior: 'smooth' })">Choose size</button>@else<span class="text-xs uppercase tracking-widest text-sale">Sold out</span>@endif
 </div>
 
+{{-- Size guide --}}
+@if($sizeGuide ?? null)
+<div x-data="{ open: false }" @size-guide.window="open = true" @keydown.escape.window="open = false" x-show="open" x-cloak class="fixed inset-0 z-[60] flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="Size guide"
+     x-transition:enter="ov-t" x-transition:enter-start="ov-closed" x-transition:leave="ov-t" x-transition:leave-end="ov-closed">
+    <div class="ov-backdrop absolute inset-0 bg-ink/60" @click="open = false"></div>
+    <div class="ov-panel ov-sheet relative max-h-[88dvh] w-full max-w-2xl overflow-y-auto bg-ivory p-5 sm:p-8">
+        <div class="flex items-start justify-between gap-4"><h2 class="text-2xl">Size guide</h2><button type="button" class="-mr-2 -mt-2 flex h-11 w-11 items-center justify-center text-xl" @click="open = false" aria-label="Close size guide">✕</button></div>
+        @php($guide = $sizeGuide)
+        @include('partials.size-table')
+        <a href="{{ route('size-guide') }}" class="link-u mt-5 inline-block py-2 text-xs">Open the full size guide</a>
+    </div>
+</div>
+@endif
+
 {{-- Lightbox --}}
 <div x-show="lightbox" x-cloak class="fixed inset-0 z-[60] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Image viewer"
      x-transition:enter="ov-t" x-transition:enter-start="ov-closed" x-transition:leave="ov-t" x-transition:leave-end="ov-closed"

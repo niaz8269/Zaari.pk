@@ -33,6 +33,9 @@ class OrderService
      */
     public function place(array $data, ?int $userId): Order
     {
+        // The same checkout form submitted twice (double tap, retry) returns the first order instead of making another.
+        if (! empty($data['idempotency_key']) && ($dup = Order::where('idempotency_key', $data['idempotency_key'])->first())) return $dup;
+
         $summary = $this->carts->summary($data['ship_province'], $data['ship_city'], $data['payment_method']);
         if (! $summary['lines']) throw new \DomainException('Your cart is empty.');
         if ($summary['has_problems']) throw new \DomainException('Some items in your bag are no longer available in the quantity selected. Please review your bag.');
@@ -44,6 +47,7 @@ class OrderService
         }
         $deductNow = Setting::get('stock_deduct_on', 'placement') === 'placement';
 
+        try {
         $order = DB::transaction(function () use ($data, $summary, $userId, $deductNow) {
             $order = Order::create([
                 'number' => Order::nextNumber(),
@@ -59,7 +63,9 @@ class OrderService
                 'ship_postal_code' => $data['ship_postal_code'] ?? null,
                 'subtotal' => $summary['subtotal'],
                 'discount' => $summary['discount'],
-                'shipping' => $summary['shipping'] + $summary['cod_fee'],
+                'shipping' => $summary['shipping'],
+                'cod_fee' => $summary['cod_fee'],
+                'idempotency_key' => $data['idempotency_key'] ?? null,
                 'total' => $summary['total'],
                 'coupon_code' => $summary['coupon'],
                 'payment_method' => $data['payment_method'],
@@ -93,6 +99,10 @@ class OrderService
             if ($summary['coupon']) {
                 $coupon = Coupon::where('code', $summary['coupon'])->lockForUpdate()->first();
                 if ($coupon) {
+                    // re-check under the row lock so a limited coupon cannot be over-used by simultaneous orders
+                    if ($coupon->usage_limit !== null && $coupon->used_count >= $coupon->usage_limit) {
+                        throw new \DomainException('This coupon has just reached its usage limit. Please remove it and try again.');
+                    }
                     $coupon->increment('used_count');
                     CouponRedemption::create(['coupon_id' => $coupon->id, 'order_id' => $order->id, 'user_id' => $userId, 'phone' => $data['phone']]);
                 }
@@ -109,14 +119,24 @@ class OrderService
 
             return $order;
         });
+        } catch (\Illuminate\Database\UniqueConstraintViolationException $e) {
+            if (! empty($data['idempotency_key']) && ($dup = Order::where('idempotency_key', $data['idempotency_key'])->first())) return $dup;
+            throw $e;
+        }
 
         $this->carts->clear();
         Admin::log('order_placed', $order, $order->number);
         try {
             if ($order->email) Mail::to($order->email)->queue(new OrderPlacedMail($order->fresh('items')));
             if (! empty($data['save_address']) && $userId) $this->saveAddress($data, $userId);
-            if (! empty($data['marketing_consent']) && $userId) {
-                \App\Models\User::whereKey($userId)->update(['marketing_consent' => true]);
+            if (! empty($data['marketing_consent'])) {
+                if ($userId) \App\Models\User::whereKey($userId)->update(['marketing_consent' => true]);
+                if ($order->email) {
+                    $sub = \App\Models\NewsletterSubscriber::firstOrNew(['email' => strtolower($order->email)]);
+                    $sub->fill(['source' => 'checkout', 'email_consent' => true, 'unsubscribed_at' => null]);
+                    $sub->token ??= Str::random(32);
+                    $sub->save();
+                }
             }
         } catch (\Throwable $e) {
             report($e);
@@ -173,6 +193,54 @@ class OrderService
     {
         if ($order->status === $status) return $order;
 
+        $changed = $this->applyStatus($order, $status, $userId, $note);
+        $this->notifyStatus($changed);
+
+        return $changed;
+    }
+
+    /** Customers get an email when the order ships, is delivered or is cancelled. Failures never block the status change. */
+    protected function notifyStatus(Order $order): void
+    {
+        if (! $order->email || ! in_array($order->status, ['shipped', 'delivered', 'cancelled'], true)) return;
+        try {
+            Mail::to($order->email)->queue(new OrderStatusMail($order));
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
+    /**
+     * Customer cancellation: a pending order is cancelled at once; a confirmed/processing order becomes a request
+     * that staff approve or decline (it may already be packed). Shipped or later orders go through returns.
+     */
+    public function cancelOrRequest(Order $order, ?int $userId, ?string $reason = null): string
+    {
+        if ($order->status === 'pending') {
+            $this->changeStatus($order, 'cancelled', $userId, 'Cancelled by customer'.($reason ? ': '.$reason : ''));
+
+            return 'cancelled';
+        }
+        if (in_array($order->status, ['confirmed', 'processing'], true)) {
+            if ($order->cancel_requested_at) throw new \DomainException('You have already asked us to cancel this order. We will reply shortly.');
+            $order->update(['cancel_requested_at' => now(), 'cancel_reason' => $reason]);
+            OrderStatusHistory::create(['order_id' => $order->id, 'status' => $order->status, 'note' => 'Customer requested cancellation'.($reason ? ': '.$reason : ''), 'user_id' => $userId]);
+            Admin::log('cancel_requested', $order, $order->number);
+
+            return 'requested';
+        }
+        throw new \DomainException('This order can no longer be cancelled. If you need to send it back, start a return from your order page.');
+    }
+
+    public function declineCancellation(Order $order, ?int $userId, ?string $note = null): void
+    {
+        $order->update(['cancel_requested_at' => null, 'cancel_reason' => null]);
+        OrderStatusHistory::create(['order_id' => $order->id, 'status' => $order->status, 'note' => 'Cancellation request declined'.($note ? ': '.$note : ''), 'user_id' => $userId]);
+        Admin::log('cancel_declined', $order, $order->number);
+    }
+
+    protected function applyStatus(Order $order, string $status, ?int $userId, ?string $note): Order
+    {
         return DB::transaction(function () use ($order, $status, $userId, $note) {
             $order = Order::whereKey($order->id)->lockForUpdate()->with('items')->firstOrFail();
             $allowed = [
@@ -197,7 +265,7 @@ class OrderService
                 $updates['delivered_at'] = now();
                 if ($order->payment_method === 'cod') $updates['payment_status'] = 'paid';
             }
-            if ($status === 'cancelled') $updates['cancelled_at'] = now();
+            if ($status === 'cancelled') { $updates['cancelled_at'] = now(); $updates['cancel_requested_at'] = null; }
             if ($status === 'returned' && $order->payment_status === 'paid') $updates['payment_status'] = 'refunded';
             $order->update($updates);
             OrderStatusHistory::create(['order_id' => $order->id, 'status' => $status, 'note' => $note, 'user_id' => $userId]);

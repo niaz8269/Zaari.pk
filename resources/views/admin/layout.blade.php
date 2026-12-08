@@ -15,6 +15,7 @@
     $u = auth()->user();
     $links = [
         ['Dashboard', 'admin.dashboard', [], 'dashboard'],
+        ['Reports', 'admin.reports', [], 'dashboard'],
         ['Orders', 'admin.orders.index', [], 'orders'],
         ['Returns & exchanges', 'admin.returns.index', [], 'returns'],
         ['Products', 'admin.products.index', [], 'products'],

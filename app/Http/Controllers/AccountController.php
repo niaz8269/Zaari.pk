@@ -59,13 +59,16 @@ class AccountController extends Controller
     public function cancel(Request $request, Order $order)
     {
         abort_unless($order->user_id === auth()->id(), 404);
+        $data = $request->validate(['reason' => 'nullable|string|max:200']);
         try {
-            $this->orders->changeStatus($order, 'cancelled', auth()->id(), 'Cancelled by customer');
+            $result = $this->orders->cancelOrRequest($order, auth()->id(), $data['reason'] ?? null);
         } catch (\DomainException $e) {
             return back()->withErrors(['cancel' => $e->getMessage()]);
         }
 
-        return back()->with('status', 'Your order has been cancelled.');
+        return back()->with('status', $result === 'cancelled'
+            ? 'Your order has been cancelled.'
+            : 'Your cancellation request has been sent. We will confirm shortly, as your order may already be packed.');
     }
 
     public function profile() { return view('account.profile', ['user' => auth()->user()]); }
@@ -75,22 +78,18 @@ class AccountController extends Controller
         $user = auth()->user();
         $data = $request->validate([
             'name' => 'required|string|min:2|max:120',
-            'phone' => ['nullable', 'regex:/^(?:\+92|0092|92|0)?3\d{2}[-\s]?\d{7}$/'],
-            'gender' => ['nullable', Rule::in(['men', 'women'])],
+            'phone' => ['nullable', new \App\Rules\PakistaniMobile],
             'marketing_consent' => 'nullable|boolean',
         ]);
         $user->forceFill([
             'name' => $data['name'],
             'phone' => ! empty($data['phone']) ? CheckoutController::normalizePhone($data['phone']) : null,
-            'gender' => $data['gender'] ?? null,
             'marketing_consent' => $request->boolean('marketing_consent'),
         ])->save();
         Admin::log('profile_updated', $user, $user->email);
 
         return back()->with('status', 'Profile updated.');
     }
-
-    public function showPassword() { return view('account.password'); }
 
     public function updatePassword(Request $request)
     {
@@ -111,7 +110,7 @@ class AccountController extends Controller
         return [
             'label' => 'nullable|string|max:40',
             'name' => 'required|string|min:2|max:120',
-            'phone' => ['required', 'regex:/^(?:\+92|0092|92|0)?3\d{2}[-\s]?\d{7}$/'],
+            'phone' => ['required', new \App\Rules\PakistaniMobile],
             'province' => ['required', Rule::in(array_keys(config('zaari.provinces')))],
             'city' => 'required|string|min:2|max:80',
             'address' => 'required|string|min:8|max:500',
@@ -137,7 +136,7 @@ class AccountController extends Controller
         abort_unless($address->user_id === auth()->id(), 404);
         $data = $request->validate($this->addressRules(), ['phone.regex' => 'Enter a valid Pakistani mobile number, e.g. 0300 1234567.']);
         $data['phone'] = CheckoutController::normalizePhone($data['phone']);
-        $data['is_default'] = $request->boolean('is_default');
+        $data['is_default'] = $request->boolean('is_default') || $address->is_default;
         if ($data['is_default']) auth()->user()->addresses()->where('id', '!=', $address->id)->update(['is_default' => false]);
         $address->update($data);
 
@@ -156,7 +155,7 @@ class AccountController extends Controller
     {
         $returns = ReturnRequest::where('user_id', auth()->id())->with('order', 'items.orderItem')->latest()->paginate(10);
 
-        return view('account.returns', compact('returns'));
+        return view('account.returns', ['requests' => $returns]);
     }
 
     public function returnCreate(Order $order)
@@ -192,6 +191,12 @@ class AccountController extends Controller
             ]);
             foreach ($data['items'] as $row) {
                 $oi = OrderItem::where('order_id', $order->id)->whereKey($row['order_item_id'])->firstOrFail();
+                $busy = \App\Models\ReturnRequestItem::where('order_item_id', $oi->id)->whereHas('returnRequest', fn ($r) => $r->whereIn('status', ['requested', 'approved', 'received', 'completed']))->exists();
+                if ($busy) throw \Illuminate\Validation\ValidationException::withMessages(['return' => $oi->name.' already has a return or exchange request.']);
+                if ($data['type'] === 'exchange' && ! empty($row['exchange_variant_id'])) {
+                    $ok = ProductVariant::whereKey($row['exchange_variant_id'])->where('product_id', $oi->product_id)->where('is_active', true)->where('stock', '>', 0)->exists();
+                    if (! $ok) throw \Illuminate\Validation\ValidationException::withMessages(['return' => 'The replacement size you chose is not available. Please pick another.']);
+                }
                 $rr->items()->create([
                     'order_item_id' => $oi->id,
                     'quantity' => min((int) $row['quantity'], $oi->quantity),
@@ -204,36 +209,6 @@ class AccountController extends Controller
         Admin::log('return_requested', $rr, $rr->number.' for '.$order->number);
 
         return redirect()->route('account.returns')->with('status', 'Request '.$rr->number.' submitted. We will contact you shortly.');
-    }
-
-    // ----- wishlist -----
-    public function wishlist()
-    {
-        $items = auth()->user()->wishlist()->with(['product.images', 'product.variants'])->latest()->get();
-
-        return view('account.wishlist', compact('items'));
-    }
-
-    public function wishlistToggle(Request $request)
-    {
-        if (! auth()->check()) return response()->json(['message' => 'Please sign in to save items.', 'redirect' => route('login')], 401);
-        $data = $request->validate(['product_id' => 'required|integer|exists:products,id']);
-        $w = Wishlist::where('user_id', auth()->id())->where('product_id', $data['product_id'])->first();
-        if ($w) { $w->delete(); $active = false; }
-        else { Wishlist::create(['user_id' => auth()->id(), 'product_id' => $data['product_id']]); $active = true; }
-
-        return response()->json(['active' => $active, 'message' => $active ? 'Saved to wishlist' : 'Removed from wishlist']);
-    }
-
-    // ----- back in stock -----
-    public function backInStock(Request $request)
-    {
-        $data = $request->validate(['variant_id' => 'required|integer|exists:product_variants,id', 'email' => 'required|email|max:190']);
-        $v = ProductVariant::findOrFail($data['variant_id']);
-        if ($v->stock > 0) return response()->json(['message' => 'This size is already in stock.'], 422);
-        \App\Models\StockNotification::firstOrCreate(['product_variant_id' => $v->id, 'email' => $data['email']]);
-
-        return response()->json(['ok' => true]);
     }
 
     // ----- reviews -----

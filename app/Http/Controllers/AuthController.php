@@ -41,7 +41,7 @@ class AuthController extends Controller
         $data = $request->validate([
             'name' => 'required|string|min:2|max:120',
             'email' => 'required|email:rfc|max:190|unique:users,email',
-            'phone' => ['nullable', 'regex:/^(?:\+92|0092|92|0)?3\d{2}[-\s]?\d{7}$/'],
+            'phone' => ['nullable', new \App\Rules\PakistaniMobile],
             'password' => ['required', 'confirmed', PasswordRule::min(8)],
             'marketing_consent' => 'nullable|boolean',
         ], ['phone.regex' => 'Enter a valid Pakistani mobile number, e.g. 0300 1234567.']);

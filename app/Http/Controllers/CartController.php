@@ -108,6 +108,16 @@ class CartController extends Controller
         return response()->json(['active' => $active, 'message' => $active ? 'Saved to wishlist' : 'Removed from wishlist']);
     }
 
+    public function backInStock(Request $request)
+    {
+        $data = $request->validate(['variant_id' => 'required|integer|exists:product_variants,id', 'email' => 'required|email|max:190']);
+        $v = \App\Models\ProductVariant::findOrFail($data['variant_id']);
+        if ($v->stock > 0) return response()->json(['message' => 'This size is already in stock.'], 422);
+        \App\Models\StockNotification::firstOrCreate(['product_variant_id' => $v->id, 'email' => strtolower($data['email'])]);
+
+        return response()->json(['ok' => true, 'message' => 'Done. We will email you when it is back.']);
+    }
+
     protected function ok(Request $request, string $message, bool $openCart = false)
     {
         if ($request->expectsJson()) {
