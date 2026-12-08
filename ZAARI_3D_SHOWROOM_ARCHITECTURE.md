@@ -1,0 +1,160 @@
+# ZAARI 3D Showroom: Audit and Architecture (Phase 8, Stage 1)
+
+Status: audit and plan only. No application code has been changed. Nothing in this document is built yet; each section says what exists today and what will be built, and later stages will mark what is done and tested.
+
+## 1. Audit of the existing application
+
+| Area | Finding |
+|---|---|
+| Backend | Laravel 13.45, PHP 8.3, MariaDB. Production on 20i shared hosting (PHP memory 128M, upload 128M, no SSH build tools needed: assets are built locally and uploaded). |
+| Frontend | Server-rendered **Blade** + **Alpine 3** + **Tailwind 4**, bundled by **Vite 8**. No React/Vue. One entry bundle (`resources/js/app.js`, about 200 KB built in total with CSS). |
+| Animation | A small in-house module (`resources/js/motion.js`: reveals, parallax, tilt, intro) plus CSS. **No GSAP, no Three.js**. Reduced-motion is respected throughout (see `ZAARI_MOTION_DESIGN_SYSTEM.md`). |
+| Routing | `routes/web.php` (storefront), `routes/admin.php` (admin, `staff:<permission>` middleware). Products resolve by slug. |
+| Products | `products` (brand, gender, price, sale_price, status, category_id + many-to-many categories, collections, badges, specs), `product_variants` (sku, stock, is_active, price overrides, option values: size, colour), `product_images` (ordered, optional colour). Pair-based products from the procurement system are one-product-one-variant (stock 1) with `Pre-owned` and `Grade X` badges and a `Condition` spec. |
+| Inventory | Row-locked stock via `InventoryService`; one-pair products go to 0 on sale. Availability is `variants.stock` for active variants. |
+| Cart/checkout | JSON `POST /cart/add` (variant id + quantity, throttled, validates stock server-side), cart drawer, `POST /checkout`, order service with transactions, idempotency and COD. Wishlist: `POST /wishlist/toggle`. Auth: Laravel sessions, existing login/register. |
+| Existing JSON/HTML endpoints | `/cart/add`, `/cart/drawer`, `/wishlist/toggle`, `/search/suggest`, `/product/{slug}/quick` (quick-view HTML with buy box). No product-listing JSON API exists yet. |
+| Admin | Staff roles in `config/zaari.php`; settings in the `settings` table (`Setting::get`); generic resource CRUD plus bespoke controllers; audit log via `Admin::log`; image uploads re-encoded with GD. |
+| Security headers | `SecurityHeaders` middleware sets nosniff, frame, referrer, HSTS. **No Content-Security-Policy is set**, so WebGL, workers and blob URLs are not blocked. |
+| SEO | Server-rendered titles, descriptions, canonical URLs, Organization/Product JSON-LD, `sitemap.xml`, `robots.txt`. Product and category pages are fully crawlable. |
+| Analytics | GA4 and Meta Pixel are optional settings; consent-gated marketing is handled elsewhere. No first-party event tracking. |
+| Browser test environment | The in-app browser here reports WebGL2 on an Intel Iris Xe GPU. I can therefore build and visually check the showroom on a real GPU. I cannot test on iOS Safari, macOS Safari, Android Chrome or Edge hardware from here (see section 11). |
+
+Conclusion: the right integration is a **self-contained, lazily loaded Three.js module inside the existing Blade + Vite setup**, driven by new Laravel endpoints, and reusing the existing cart, wishlist, checkout and auth untouched. React Three Fiber is not justified: the site has no React and it would add roughly 45 KB more with nothing gained.
+
+## 2. Guiding decisions
+
+1. **Additive only.** New route, controllers, tables, JS chunk and admin module. Existing pages, cart, checkout, orders, auth and inventory code are not modified, except a small entrance teaser on the homepage and one menu link.
+2. **Nothing loads until the visitor chooses to enter.** The homepage teaser is plain HTML/CSS. `/virtual-store` ships a lightweight page first (server-rendered, crawlable). The 3D code is a separate Vite chunk, fetched only when "Enter Showroom" is pressed and only if the device passes a capability check.
+3. **Honest 3D.** The showroom building, shelves, lighting and signage are real 3D geometry. Shoes are shown as **photographic displays** (the product's real photos on lit display plinths and frames) unless a genuine GLB model has been uploaded for that product, in which case the real model is rendered. A flat photo is never presented as a 3D shoe.
+4. **Real data only.** Every product, price, size, grade and availability on a display comes from the database. Nothing is hard-coded. A department with no available products is hidden.
+5. **Laravel stays in charge.** Cart, wishlist, checkout, prices, stock validation and orders all go through the existing endpoints.
+6. **Fallback first.** Traditional shopping is always one click away, and the no-WebGL / performance paths are complete experiences in their own right.
+
+## 3. Technology
+
+| Choice | Decision | Reason |
+|---|---|---|
+| Three.js | **Yes**, npm dependency, dynamic `import()` in its own chunk | Needed for the showroom. Tree-shaken imports only (renderer, scene, cameras, lights, geometry, materials, GLTFLoader, texture loader). |
+| GSAP | **Yes, inside the showroom chunk only** | Camera timelines, entrance sequence, panel and focus transitions. Normal pages keep the small in-house `motion.js`. |
+| React Three Fiber | No | No React in the stack. |
+| Blender | Optional, for later | I cannot run Blender here. Stage 2 builds the architecture procedurally in code (box, extrude, plane geometry with generated textures). The asset pipeline (GLB upload, validation, display) is built so real Blender models and shoe scans drop in later. |
+| Audio | Web Audio API, **synthesised** | No audio files to license or download: a soft ambient bed and short UI/entrance sounds generated in the browser, off by default. |
+| Physical lighting | Baked-look lighting: a small number of real lights, emissive strips, generated light-map style gradients, cheap environment reflections | Real-time shadows only on High quality. |
+
+New dependencies: `three`, `gsap` (both runtime, both loaded only by the showroom chunk). No PHP packages.
+
+## 4. Experience design
+
+**Entrance (`/virtual-store` landing).** A cinematic storefront scene: dark architectural facade, ZAARI logo as lit signage, glass doors with a faint interior glow and a slow camera push-in. Three clear buttons: **Enter Showroom**, **Explore Collections** (conventional collections page), **Continue Shopping** (home/shop). The scene starts only after a capability check; until then the page shows a static branded hero and the same three buttons.
+
+**Interior.** One connected hall with a central atrium and department bays arranged around it: ivory walls, charcoal ceiling and floor with controlled glossy reflection, brass-gold trims, display plinths, wall shelving, glass cases for premium finds, digital screens, hanging directional signage. Style target is a boutique, not a game: no neon, no avatars, no free-flying.
+
+**Departments (admin-configurable).** New Arrivals, Premium Finds, Nike, Adidas, Puma, New Balance, Running, Casual Sneakers, Sports Footwear, Best Deals. Each is a bay with its own accent colour/signage text and up to 8 displays (mobile: 6). A department is either **rule-based** (brand, category, collection, newest, on sale, price band, grade) or **hand-picked**, or both (pinned products first, rules fill the rest). Rules use real columns only.
+
+**Navigation.** Two modes:
+- *Cinematic tour*: an automatic path through departments with section introductions; any input pauses it.
+- *Interactive*: **waypoint travel** (click/tap a hotspot, a bay sign, the mini-map, or use arrow keys / on-screen buttons) with smooth eased camera glides, plus limited drag-to-look (yaw and pitch clamped, damped). No free walking, no unbounded rotation, capped acceleration: this is how motion sickness is avoided. A persistent guide button explains controls. A visible **Exit to normal site** is always present.
+
+**Product interaction.** Select a display: the camera eases in, the product panel slides up (mobile: bottom sheet; desktop: side panel) with real photos (swipe gallery), name, brand, price (sale price shown when active), condition grade, size selector with live stock per size, availability, **View product**, **Add to cart**, **Wishlist**. If a GLB exists: orbit, zoom, pan, lighting presets. Otherwise a photo viewer with all real photos.
+
+**Sound.** Off by default, one clear toggle, volume slider, mute, remembered per browser. Never required for anything.
+
+## 5. System architecture
+
+```
+Browser                                     Laravel
+-------                                     -------
+/virtual-store (Blade, crawlable)  <------  VirtualStoreController@show
+  |  Enter pressed + capability check
+  v
+showroom chunk (three + gsap)      <------  Vite build (separate chunk)
+  |                                
+  |-- GET /virtual-store/data   ---------->  ShowroomService::payload()   (cached ~60 s)
+  |-- GET /virtual-store/availability --->  live stock for visible products (never cached)
+  |-- POST /cart/add (existing) ---------->  CartService  (server validates stock)
+  |-- POST /wishlist/toggle (existing) --->  existing
+  |-- POST /virtual-store/events --------->  ShowroomEvent (first-party, no personal data)
+```
+
+### Data model (additive migrations, later stages)
+
+- `showroom_sections`: slug, title, tagline, accent colour, kind (`rules`/`manual`/`mixed`), `rules` JSON (brand, category ids, collection id, newest, on_sale, price_min/max, grade), link URL to the conventional page, `slot_limit`, position, `is_active`.
+- `showroom_section_products`: section, product, position, `is_featured` (hand-picked displays).
+- `showroom_models`: product, GLB path, size bytes, triangle count, checksum, `hotspots` JSON (label, 3D position, optional photo index), `is_active`.
+- `showroom_events`: event type, product/section ids, random per-visit id (not tied to a user), quality tier, device class, created_at. No names, emails, phones or IPs.
+- Settings (`settings` table, via `Setting`): showroom enabled, entrance title/subtitle/banner, audio enabled, default quality, promo screen copy and images.
+
+### Endpoints
+
+- `GET /virtual-store`: server-rendered page, metadata, structured data, a crawlable list of departments and product links (`<noscript>` and visible fallback list), canonical URL, `noindex` never.
+- `GET /virtual-store/data`: JSON for enabled sections with their products: id, slug, name, brand, current price, original price, condition grade, up to 6 image URLs in three sizes, sizes with stock, availability, model URL and hotspots, product URL.
+- `GET /virtual-store/availability?ids=1,2,3`: live stock for the products on screen; the client calls it when a panel opens and every 30 s while open. A sold pair flips to "Sold" without a reload.
+- Admin routes under `admin/showroom/*`, permission `showroom` (admin, manager).
+
+### Frontend structure (`resources/js/showroom/`)
+
+- `index.js` (entry of the lazy chunk), `capability.js` (WebGL2/memory/cores/pointer checks, FPS probe), `quality.js` (tiers), `scene/` (building, bays, displays, lighting, screens, signage), `camera.js` (waypoints, tour, clamped look), `data.js` (fetch + caching), `panel.js` (product panel, gallery, size picker, cart), `audio.js`, `analytics.js`, `dispose.js` (releases geometries, materials, textures, listeners on exit).
+
+## 6. Performance plan and budgets
+
+| Budget | Target |
+|---|---|
+| Normal pages | No change in JS/CSS weight (showroom code never loaded there). Homepage teaser: HTML/CSS plus one optimised image. |
+| `/virtual-store` landing before entering | Under 60 KB extra JS (loader and capability check only). |
+| Showroom chunk, gzip | Under 280 KB JS total (three, tree-shaken ~150 KB, gsap ~25 KB, own code). |
+| Scene textures and geometry | Under 3 MB combined for the building; product textures loaded on demand, 512 px (Balanced/High) or 256 px (Performance), compressed JPEG/WebP. |
+| Draw calls / triangles | Mobile: under 150 calls, under 150k triangles. Desktop: under 400 calls, under 600k triangles. |
+| Frame rate | Desktop 60 fps; mobile 30 fps minimum, with automatic step-down. |
+| Time to interactive (enter pressed) | Under 4 s on a mid-range phone over 4G; progressive loading shows the hall first, then fills displays near the camera. |
+
+Techniques: dynamic import and progressive scene build, instanced meshes for repeated shelves/plinths, frustum culling, distance-based loading of product textures, texture size caps, shared materials, pixel-ratio caps (2 / 1.5 / 1), render-on-demand when idle (no continuous loop when nothing moves), pause on hidden tab, explicit disposal on exit, 60 s server cache for `/data`, ETag.
+
+**Quality tiers:** High (shadows, reflections, ambient animation), Balanced (no shadows, simpler reflections), Performance (flat lighting, reduced geometry, fewer animated objects, 30 fps cap), and **2D** (the existing shop). Auto-selected from device checks and a short frame-time probe, switchable manually any time, remembered.
+
+## 7. Hybrid shopping integration
+
+Add to cart uses `POST /cart/add` with the chosen variant; the server validates stock exactly as on the normal site and the existing cart drawer/count update. Wishlist and login/checkout are the existing pages. The showroom keeps no separate cart or account. Because the 3D view is visual only, a customer can always open the normal product page (link in every panel) or leave via the persistent exit button. The existing header links to Search, Wishlist, Cart and Account remain reachable (an exit/overlay bar inside the showroom exposes cart count, wishlist and account).
+
+## 8. Admin module (Stage 7)
+
+Enable/disable the showroom; entrance title, subtitle and banner; sections (create, order, enable, rules, pinned products, accent, signage text, destination link); promotional screen content; GLB upload per product with validation (extension and magic bytes `glTF`, size cap 15 MB, triangle and texture sanity checks on upload, stored outside executable paths, served with correct headers and never executed); hotspots; audio on/off; default quality. No code change needed to feature a product or department.
+
+## 9. Accessibility, SEO, analytics
+
+- Keyboard: every control reachable; arrow keys travel between waypoints; Escape exits panels; visible focus; guide dialog.
+- Reduced motion: no autoplay tour, instant transitions, no ambient animation, static scene option.
+- Screen readers: the product panel and department list are real HTML (not canvas); a full text version of the showroom (the crawlable list) is reachable from the landing page and in the exit menu.
+- SEO: `/virtual-store` is indexable with unique title/description and canonical; product and category pages are unchanged; essential product content never lives only in WebGL.
+- Analytics (first-party, anonymous plus GA4 when configured): showroom view, entry (and entry rate), department visits, product selected, product-page click, add-to-cart from showroom, and **purchases originating from the showroom** (the add-to-cart carries a `showroom` source that is carried onto the order line). No personal data in events.
+
+## 10. Stages
+
+| Stage | Content | Output you will see |
+|---|---|---|
+| 1 | This audit and architecture | This document (done) |
+| 2 | Showroom environment and cinematic entrance using procedural architecture | `/virtual-store` landing + enter sequence, live in the browser |
+| 3 | Navigation: waypoints, tour mode, clamped look, mobile controls, guide, departments as empty bays | Walk-through of all bays, mobile and desktop |
+| 4 | Real products and inventory on the displays, live availability, product panel (photos, size, grade, stock) | Real catalogue on shelves |
+| 5 | Existing cart, wishlist, checkout; showroom-source tracking | Add to cart and checkout from the showroom |
+| 6 | Premium animation, lighting polish, synthesised optional audio | Final motion and sound |
+| 7 | Admin module and GLB upload pipeline | Manage everything without code |
+| 8 | Optimisation: tiers, mobile scene, budgets measured | Performance numbers |
+| 9 | Testing and production readiness | Testing report, deployment |
+
+Each stage ends with automated tests, a visual demonstration and a short report. Nothing is marked complete without tests.
+
+## 11. Honest limits
+
+- I can verify on desktop Chromium with a real GPU. I **cannot** run iOS Safari, macOS Safari, Edge, or physical Android phones from this environment. Mobile rendering will be tested with device emulation and performance throttling here, and the testing report will list exactly what still needs a physical-device check by you (a checklist will be provided).
+- I cannot produce Blender-modelled shoes or scans. The showroom architecture will be procedural; shoes are photo displays until you supply real GLB models, which the system will support.
+- Audio is synthesised (ambient and UI sounds), not recorded music.
+- Hosting is shared: the experience is client-side rendered, so server load stays low; the only new server work is two cached JSON endpoints.
+
+## 12. Decisions needed before Stage 2
+
+1. **Dependencies:** approve adding `three` and `gsap` (lazy-loaded, showroom only).
+2. **Procedural showroom now, real Blender assets later:** approve building the architecture in code.
+3. **Photo displays for shoes** until real GLB models exist.
+4. **Homepage entrance:** a cinematic teaser band under the hero plus a header link, rather than replacing the hero. (Hero stays; the teaser opens `/virtual-store`.)
+5. **Analytics:** first-party anonymous events plus GA4 events when GA4 is configured.
