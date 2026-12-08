@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\LeadController;
+use App\Http\Controllers\Admin\LeadSegmentController;
 use App\Http\Controllers\Admin\AllocationController;
 use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -139,7 +140,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'staff'])->group(fun
     });
 
     Route::middleware('staff:leads')->group(function () {
-        Route::get('leads', [LeadController::class, 'index'])->name('leads.index');
+        Route::get('lead-segments', [LeadSegmentController::class, 'index'])->name('lead-segments.index');
+        Route::post('lead-segments', [LeadSegmentController::class, 'store'])->name('lead-segments.store');
+        Route::delete('lead-segments/{segment}', [LeadSegmentController::class, 'destroy'])->name('lead-segments.destroy');
+        route::get('leads', [leadcontroller::class, 'index'])->name('leads.index');
         Route::get('leads/export', [LeadController::class, 'export'])->name('leads.export');
         Route::post('leads/bulk', [LeadController::class, 'bulk'])->name('leads.bulk');
         Route::get('leads/{lead}', [LeadController::class, 'show'])->name('leads.show');

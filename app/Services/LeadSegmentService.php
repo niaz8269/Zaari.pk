@@ -92,4 +92,33 @@ class LeadSegmentService
             'follow_up_due' => Lead::whereNotNull('next_follow_up_at')->where('next_follow_up_at', '<=', $now->copy()->endOfDay())->whereNotIn('status', ['converted', 'not_interested', 'inactive'])->count(),
         ];
     }
+
+    /** Ready-made segments with live counts: by size, brand, budget tier, category and gender. Each row carries the filter that reproduces it. */
+    public function breakdown(): array
+    {
+        $bySize = Lead::whereNotNull('size_uk')->selectRaw('size_uk, count(*) n')->groupBy('size_uk')->pluck('n', 'size_uk')->all();
+        $main = ['6', '7', '8', '9', '10'];
+        $sizes = [];
+        foreach ($main as $s) $sizes[] = ['label' => "UK $s customers", 'n' => $bySize[$s] ?? 0, 'filter' => ['size' => [$s]]];
+        $others = array_values(array_diff(array_merge(config('leads.uk_sizes'), ['other']), $main));
+        $sizes[] = ['label' => 'Other sizes', 'n' => array_sum(array_intersect_key($bySize, array_flip($others))), 'filter' => ['size' => $others]];
+
+        $joined = fn (string $table) => Lead::query()->join("$table as j", 'j.lead_id', '=', 'leads.id')->select('j.key as k')->selectRaw('count(distinct leads.id) n')->groupBy('j.key')->pluck('n', 'k')->all();
+        $byBrand = $joined('lead_brands'); $byCat = $joined('lead_categories');
+        $brands = []; foreach (config('leads.brands') as $k => $l) $brands[] = ['label' => $k === 'other' ? 'Other brand preferences' : "$l enthusiasts", 'n' => $byBrand[$k] ?? 0, 'filter' => ['brand' => [$k]]];
+        $cats = []; foreach (config('leads.categories') as $k => $l) $cats[] = ['label' => $l.' buyers', 'n' => $byCat[$k] ?? 0, 'filter' => ['category' => [$k]]];
+
+        $byBudget = Lead::whereNotNull('budget_band')->selectRaw('budget_band, count(*) n')->groupBy('budget_band')->pluck('n', 'budget_band')->all();
+        $tiers = [];
+        foreach (config('leads.budget_tiers') as $tier => $label) {
+            $bands = collect(config('leads.budgets'))->filter(fn ($b) => $b['tier'] === $tier)->keys()->all();
+            $tiers[] = ['label' => $label, 'n' => array_sum(array_intersect_key($byBudget, array_flip($bands))), 'filter' => ['tier' => [$tier]]];
+        }
+
+        $byGender = Lead::whereNotNull('gender')->selectRaw('gender, count(*) n')->groupBy('gender')->pluck('n', 'gender')->all();
+        // Someone who wants "both" shops men's and women's, so they count in each (same rule as the gender filter).
+        $genders = []; foreach (config('leads.genders') as $k => $l) $genders[] = ['label' => $k === 'both' ? 'Both' : $l.' (incl. both)', 'n' => ($byGender[$k] ?? 0) + ($k === 'both' ? 0 : ($byGender['both'] ?? 0)), 'filter' => ['gender' => [$k]]];
+
+        return ['By shoe size' => $sizes, 'By brand' => $brands, 'By budget' => $tiers, 'By category' => $cats, 'By gender' => $genders];
+    }
 }
