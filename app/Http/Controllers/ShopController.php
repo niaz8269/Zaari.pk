@@ -51,7 +51,9 @@ class ShopController extends Controller
             $productSets[$s->id] = $q->limit($limit)->get();
         }
 
-        return view('shop.home', compact('sections', 'hero', 'promos', 'collections', 'megaCategories', 'testimonials', 'productSets'));
+        $showroomStats = \App\Support\Showroom::enabled() ? app(\App\Services\ShowroomService::class)->stats() : null;
+
+        return view('shop.home', compact('sections', 'hero', 'promos', 'collections', 'megaCategories', 'testimonials', 'productSets', 'showroomStats'));
     }
 
     public function shop(Request $request)

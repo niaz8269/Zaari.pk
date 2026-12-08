@@ -26,8 +26,24 @@
             <p id="sr-slow" class="mx-auto mt-6 hidden max-w-md text-sm text-gold" role="status"></p>
             <p id="sr-unsupported" class="mx-auto mt-6 hidden max-w-md text-sm text-gold" role="status"></p>
             @unless(count($departments))<p class="mt-6 max-w-md text-sm text-gold" role="status">The showroom shelves are being restocked. Please browse the normal shop in the meantime.</p>@endunless
+            @if(count($departments))
+            <dl class="mt-10 grid w-full max-w-xl grid-cols-3 divide-x divide-gold/25 border-y border-gold/25 py-4 text-center">
+                @foreach([[$stats['departments'], 'Departments'], [$stats['styles'], 'Styles on show'], [$stats['pairs'], 'Pairs in stock']] as [$n, $l])
+                <div class="flex flex-col px-2"><dt class="order-2 mt-1 text-[10px] uppercase tracking-[.18em] text-ivory/60 sm:text-[11px]">{{ $l }}</dt><dd class="order-1 font-display text-3xl leading-none text-gold sm:text-4xl">{{ number_format($n) }}</dd></div>
+                @endforeach
+            </dl>
+            @endif
             <p class="mt-6 text-xs uppercase tracking-[.2em] text-ivory/50">Optional. The normal shop is always available.</p>
         </div>
+    </section>
+
+    {{-- How the showroom works --}}
+    <section class="border-b border-line bg-ink" aria-label="How the virtual store works">
+        <ol class="container-z grid gap-px sm:grid-cols-3 sm:divide-x sm:divide-gold/20">
+            @foreach([['01', 'Walk in', 'Move between departments with the arrows, the map or a guided tour. Drag to look around.'], ['02', 'Look closer', 'Tap any pair to see real photos, price, sizes and what is in stock right now.'], ['03', 'Buy as usual', 'Add to your bag and check out with Cash on Delivery, exactly like the normal shop.']] as [$n, $t, $d])
+            <li class="flex gap-4 px-2 py-6 sm:block sm:px-8 sm:py-9"><span class="font-display text-3xl leading-none text-gold sm:text-4xl">{{ $n }}</span><div class="sm:mt-3"><h3 class="text-xl text-ivory">{{ $t }}</h3><p class="mt-1 text-sm leading-6 text-ivory/70">{{ $d }}</p></div></li>
+            @endforeach
+        </ol>
     </section>
 
     {{-- Crawlable, screen-reader friendly list of what is inside --}}
@@ -35,7 +51,8 @@
         <h2 id="sr-depts" class="rule text-3xl sm:text-4xl">Departments</h2>
         <ul class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             @foreach($departments as $d)
-            <li class="border border-line bg-white p-4">
+            <li class="group border border-line bg-white p-4 transition hover:border-gold/60">
+                @if($img = ($d['products'][0]['images'][0]['url'] ?? null))<a href="{{ $d['link_url'] }}" tabindex="-1" aria-hidden="true" class="mb-3 block aspect-[4/3] overflow-hidden bg-beige"><img src="{{ $img }}" alt="" loading="lazy" class="h-full w-full object-cover transition duration-700 group-hover:scale-105"></a>@endif
                 <a href="{{ $d['link_url'] }}" class="block transition hover:text-gold-deep"><span class="font-display text-xl">{{ $d['title'] }}</span><span class="mt-1 block text-xs text-mute">{{ $d['tagline'] }}</span></a>
                 <ul class="mt-3 space-y-1 border-t border-line pt-3 text-xs">
                     @foreach(array_slice($d['products'], 0, 4) as $p)<li><a class="underline-offset-2 hover:underline" href="{{ $p['url'] }}">{{ $p['name'] }}</a> <span class="text-mute">· Rs. {{ number_format($p['price']) }}</span></li>@endforeach
@@ -61,8 +78,8 @@
         </div>
 
         <div id="sr-hud" class="pointer-events-none absolute inset-x-0 top-0 hidden items-start justify-between p-3 sm:p-5">
-            <a href="{{ route('home') }}" class="pointer-events-auto"><img src="{{ asset('brand/zaari-wordmark-white.svg') }}" alt="ZAARI home" class="h-5 w-auto opacity-90"></a>
-            <div class="pointer-events-auto flex items-center gap-2">
+            <a href="{{ route('home') }}" class="pointer-events-auto"><img src="{{ asset('brand/zaari-wordmark-white.svg') }}" alt="ZAARI home" class="h-4 w-auto opacity-90 sm:h-5"></a>
+            <div class="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
                 <div class="relative">
                     <button type="button" id="sr-quality" class="flex h-9 items-center gap-1.5 border border-ivory/40 bg-ink/50 px-2.5 text-[10px] uppercase tracking-[.14em] text-ivory backdrop-blur hover:bg-ivory hover:text-ink" aria-haspopup="true" aria-expanded="false" aria-label="Change quality">
                         <svg viewBox="0 0 24 24" class="h-[16px] w-[16px] fill-none stroke-current" stroke-width="1.6" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span id="sr-tier" class="hidden lg:inline"></span>
@@ -87,7 +104,7 @@
                 <a href="{{ route('wishlist') }}" class="hidden h-9 w-9 items-center justify-center border border-ivory/40 bg-ink/50 text-ivory backdrop-blur hover:bg-ivory hover:text-ink sm:flex" aria-label="Wishlist"><svg viewBox="0 0 24 24" class="h-[18px] w-[18px] fill-none stroke-current" stroke-width="1.6" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></a>
                 <a href="{{ auth()->check() ? route('account.dashboard') : route('login') }}" class="hidden h-9 w-9 items-center justify-center border border-ivory/40 bg-ink/50 text-ivory backdrop-blur hover:bg-ivory hover:text-ink sm:flex" aria-label="{{ auth()->check() ? 'My account' : 'Sign in' }}"><svg viewBox="0 0 24 24" class="h-[18px] w-[18px] fill-none stroke-current" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.4 7-5.4s6.2 1.8 7 5.4"/></svg></a>
                 <a href="{{ route('cart.index') }}" id="sr-bag" class="relative flex h-9 w-9 items-center justify-center border border-ivory/40 bg-ink/50 text-ivory backdrop-blur hover:bg-ivory hover:text-ink" aria-label="Shopping bag, {{ $cartCount ?? 0 }} item(s)"><svg viewBox="0 0 24 24" class="h-[18px] w-[18px] fill-none stroke-current" stroke-width="1.6" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8zM9 8V6a3 3 0 0 1 6 0v2"/></svg><span id="sr-bag-count" class="absolute -right-1.5 -top-1.5 min-w-[1.1rem] bg-gold-deep px-1 text-center text-[10px] leading-[1.1rem] text-white {{ ($cartCount ?? 0) ? '' : 'hidden' }}">{{ $cartCount ?? 0 }}</span></a>
-                <button type="button" id="sr-exit" data-sr-exit class="border border-ivory/60 bg-ink/60 px-4 py-2 text-[11px] uppercase tracking-[.16em] text-ivory backdrop-blur transition hover:bg-ivory hover:text-ink focus-visible:outline-gold">Exit showroom</button>
+                <button type="button" id="sr-exit" data-sr-exit aria-label="Exit showroom" class="h-9 whitespace-nowrap border border-ivory/60 bg-ink/60 px-3 text-[10px] uppercase tracking-[.14em] text-ivory backdrop-blur transition hover:bg-ivory hover:text-ink focus-visible:outline-gold sm:px-4 sm:text-[11px] sm:tracking-[.16em]">Exit<span class="hidden sm:inline">&nbsp;showroom</span></button>
             </div>
         </div>
 
@@ -99,10 +116,10 @@
         <div id="sr-tip" class="pointer-events-none fixed z-[95] hidden border border-gold/50 bg-ink/90 px-2.5 py-1 text-[11px] uppercase tracking-[.14em] text-ivory"></div>
 
         {{-- Product panel: real photos, price, sizes and live availability (filled from the database) --}}
-        <aside id="sr-panel" class="absolute inset-x-2 bottom-[4.75rem] z-10 hidden max-h-[62vh] overflow-y-auto border border-ivory/20 bg-ink/95 text-ivory shadow-2xl backdrop-blur [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:inset-x-auto sm:bottom-24 sm:right-5 sm:top-16 sm:max-h-none sm:w-[23.5rem]" role="dialog" aria-modal="false" aria-labelledby="sr-p-name">
+        <aside id="sr-panel" class="absolute inset-x-2 bottom-[4.75rem] z-10 hidden max-h-[calc(100svh-9rem)] overflow-y-auto border border-ivory/20 bg-ink/95 text-ivory shadow-2xl backdrop-blur [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:inset-x-auto sm:bottom-24 sm:right-5 sm:top-16 sm:max-h-none sm:w-[23.5rem]" role="dialog" aria-modal="false" aria-labelledby="sr-p-name">
             <button type="button" id="sr-p-close" class="absolute right-1 top-1 z-10 flex h-11 w-11 items-center justify-center bg-ink/60 text-ivory/80 hover:text-ivory" aria-label="Close product"><svg viewBox="0 0 24 24" class="h-5 w-5 fill-none stroke-current" stroke-width="1.6"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
             <div class="relative bg-[#e8e0d1]" id="sr-p-photos">
-                <img id="sr-p-img" src="" alt="" class="mx-auto block h-[clamp(8rem,26vh,16rem)] w-full object-contain">
+                <img id="sr-p-img" src="" alt="" class="mx-auto block h-[clamp(6.5rem,19vh,16rem)] sm:h-[clamp(8rem,26vh,16rem)] w-full object-contain">
                 <button type="button" id="sr-p-prev" class="absolute left-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center bg-ink/55 text-ivory" aria-label="Previous photo"><svg viewBox="0 0 20 20" class="h-5 w-5 fill-none stroke-current" stroke-width="1.7"><path d="M12 4 6 10l6 6"/></svg></button>
                 <button type="button" id="sr-p-next" class="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center bg-ink/55 text-ivory" aria-label="Next photo"><svg viewBox="0 0 20 20" class="h-5 w-5 fill-none stroke-current" stroke-width="1.7"><path d="m8 4 6 6-6 6"/></svg></button>
                 <span id="sr-p-count" class="absolute bottom-1.5 left-2 bg-ink/60 px-1.5 text-[10px] tracking-[.14em] text-ivory"></span>
@@ -113,18 +130,18 @@
                 <button type="button" data-3d="reset" class="border border-ivory/30 px-2 py-1.5 hover:border-gold">Reset view</button><button type="button" data-3d="spin" aria-pressed="false" class="border border-ivory/30 px-2 py-1.5 hover:border-gold aria-pressed:border-gold aria-pressed:text-gold">Auto-rotate</button>
                 <span class="ml-1 text-ivory/50">Light</span><button type="button" data-light="studio" aria-pressed="true" class="border border-ivory/30 px-2 py-1.5 aria-pressed:border-gold aria-pressed:text-gold">Studio</button><button type="button" data-light="warm" aria-pressed="false" class="border border-ivory/30 px-2 py-1.5 aria-pressed:border-gold aria-pressed:text-gold">Warm</button><button type="button" data-light="cool" aria-pressed="false" class="border border-ivory/30 px-2 py-1.5 aria-pressed:border-gold aria-pressed:text-gold">Cool</button>
             </div>
-            <div id="sr-p-thumbs" class="flex gap-1.5 overflow-x-auto px-3 pt-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Photos"></div>
-            <div class="p-4 sm:p-5">
+            <div id="sr-p-thumbs" class="hidden gap-1.5 sm:flex overflow-x-auto px-3 pt-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Photos"></div>
+            <div class="p-3 sm:p-5">
                 <p id="sr-p-brand" class="text-[10px] uppercase tracking-[.22em] text-gold"></p>
-                <h2 id="sr-p-name" class="mt-1 text-2xl leading-tight sm:text-3xl"></h2>
+                <h2 id="sr-p-name" class="mt-1 pr-10 text-xl leading-tight sm:text-3xl"></h2>
                 <p class="mt-2 flex items-baseline gap-2"><span id="sr-p-price" class="text-xl font-medium"></span><span id="sr-p-orig" class="hidden text-sm text-ivory/50 line-through"></span></p>
                 <div id="sr-p-chips" class="mt-3 flex flex-wrap gap-1.5"></div>
                 <div id="sr-p-colours" class="mt-4 hidden flex-wrap gap-2" role="group" aria-label="Colours"></div>
                 <p class="mt-4 text-[10px] uppercase tracking-[.2em] text-ivory/60">Available sizes</p>
                 <div id="sr-p-sizes" class="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Sizes"></div>
                 <p id="sr-p-status" class="mt-3 text-sm" role="status"></p>
-                <div class="sticky bottom-0 -mx-4 mt-4 border-t border-ivory/10 bg-ink px-4 pb-3 pt-3 sm:-mx-5 sm:px-5"><div class="grid grid-cols-[1fr_auto] gap-2">
-                    <button type="button" id="sr-p-add" class="btn-gold !py-3.5" disabled>Select a size</button>
+                <div class="sticky bottom-0 -mx-3 mt-3 border-t border-ivory/10 bg-ink px-3 pb-2 pt-2.5 sm:-mx-5 sm:mt-4 sm:px-5 sm:pb-3 sm:pt-3"><div class="grid grid-cols-[1fr_auto] gap-2">
+                    <button type="button" id="sr-p-add" class="btn-gold !py-3 sm:!py-3.5" disabled>Select a size</button>
                     <button type="button" id="sr-p-wish" class="sr-btn !w-12" aria-pressed="false" aria-label="Save to wishlist"><svg viewBox="0 0 24 24" class="h-5 w-5 fill-none stroke-current" stroke-width="1.6" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
                 </div>
                 <p id="sr-p-msg" class="mt-2 hidden text-sm" role="alert"></p>
@@ -132,16 +149,17 @@
                     <a id="sr-p-bag" href="{{ route('cart.index') }}" class="btn-line !px-3 !py-3 !border-ivory/50 !text-ivory hover:!bg-ivory hover:!text-ink">View bag</a>
                     <a id="sr-p-checkout" href="{{ route('checkout') }}" class="btn-gold !px-3 !py-3">Checkout</a>
                 </div>
-                <a id="sr-p-view" href="#" target="_blank" rel="noopener" class="btn-line mt-3 w-full !border-ivory/50 !text-ivory hover:!bg-ivory hover:!text-ink">View product page</a></div>
+                </div>
+                <a id="sr-p-view" href="#" target="_blank" rel="noopener" class="btn-line mt-3 w-full !border-ivory/50 !text-ivory hover:!bg-ivory hover:!text-ink">View product page</a>
             </div>
         </aside>
 
         {{-- Section card: what you are looking at, with a link to the ordinary page --}}
-        <aside id="sr-card" class="pointer-events-none absolute bottom-[5.25rem] left-3 hidden max-w-[12.5rem] border-l-2 border-gold bg-ink/75 p-2.5 text-ivory backdrop-blur-sm transition-opacity duration-300 sm:bottom-24 sm:left-6 sm:max-w-xs sm:p-4" aria-label="Current department">
-            <p id="sr-card-count" class="text-[10px] uppercase tracking-[.22em] text-gold"></p>
-            <h2 id="sr-card-title" class="mt-0.5 text-xl leading-none sm:mt-1 sm:text-3xl"></h2>
+        <aside id="sr-card" class="pointer-events-none absolute bottom-[5.25rem] left-3 hidden max-w-[11rem] border-l-2 border-gold bg-ink/75 p-2 text-ivory backdrop-blur-sm transition-opacity duration-300 sm:bottom-24 sm:left-6 sm:max-w-xs sm:p-4" aria-label="Current department">
+            <p id="sr-card-count" class="hidden text-[10px] uppercase tracking-[.22em] text-gold sm:block"></p>
+            <h2 id="sr-card-title" class="text-lg leading-none sm:mt-1 sm:text-3xl"></h2>
             <p id="sr-card-tag" class="mt-2 hidden text-xs leading-5 text-ivory/75 sm:block"></p>
-            <a id="sr-card-link" href="#" class="pointer-events-auto mt-2 hidden items-center gap-2 text-[10px] uppercase tracking-[.14em] text-gold hover:text-ivory sm:mt-3 sm:text-[11px] sm:tracking-[.16em]"><span></span><svg viewBox="0 0 20 20" class="h-3.5 w-3.5 fill-none stroke-current" stroke-width="1.6" aria-hidden="true"><path d="M4 10h12m-4-4 4 4-4 4"/></svg></a>
+            <a id="sr-card-link" href="#" class="pointer-events-auto mt-2 hidden items-center gap-2 text-[10px] uppercase tracking-[.14em] text-gold hover:text-ivory sm:mt-3 sm:text-[11px] sm:tracking-[.16em]"><span class="max-w-[7.5rem] truncate sm:max-w-none"></span><svg viewBox="0 0 20 20" class="h-3.5 w-3.5 fill-none stroke-current" stroke-width="1.6" aria-hidden="true"><path d="M4 10h12m-4-4 4 4-4 4"/></svg></a>
         </aside>
 
         {{-- Department menu with floor plan --}}
@@ -152,11 +170,11 @@
         </div>
 
         {{-- Controls: large touch targets --}}
-        <nav id="sr-nav" class="absolute inset-x-0 bottom-0 hidden items-center justify-center gap-2 p-3" style="padding-bottom: max(.75rem, env(safe-area-inset-bottom))" aria-label="Showroom controls">
+        <nav id="sr-nav" class="absolute inset-x-0 bottom-0 hidden items-center justify-center gap-1.5 p-3 sm:gap-2" style="padding-bottom: max(.75rem, env(safe-area-inset-bottom))" aria-label="Showroom controls">
             <button type="button" data-nav="prev" class="sr-btn" aria-label="Previous department"><svg viewBox="0 0 20 20" class="h-5 w-5 fill-none stroke-current" stroke-width="1.7" aria-hidden="true"><path d="M12 4 6 10l6 6"/></svg></button>
-            <button type="button" data-nav="menu" class="sr-btn !w-auto px-4" aria-expanded="false" aria-haspopup="dialog"><svg viewBox="0 0 20 20" class="h-4 w-4 fill-none stroke-current" stroke-width="1.6" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg><span>Departments</span></button>
+            <button type="button" data-nav="menu" class="sr-btn !w-auto px-3 sm:px-4" aria-expanded="false" aria-haspopup="dialog"><svg viewBox="0 0 20 20" class="h-4 w-4 fill-none stroke-current" stroke-width="1.6" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg><span>Departments</span></button>
             <button type="button" data-nav="next" class="sr-btn" aria-label="Next department"><svg viewBox="0 0 20 20" class="h-5 w-5 fill-none stroke-current" stroke-width="1.7" aria-hidden="true"><path d="m8 4 6 6-6 6"/></svg></button>
-            <button type="button" data-nav="tour" class="sr-btn !w-auto px-4" aria-pressed="false"><svg viewBox="0 0 20 20" class="h-4 w-4 fill-current" aria-hidden="true"><path d="M6 4l10 6-10 6z"/></svg><span data-label>Tour</span></button>
+            <button type="button" data-nav="tour" class="sr-btn !w-auto px-3 sm:px-4" aria-pressed="false" aria-label="Guided tour"><svg viewBox="0 0 20 20" class="h-4 w-4 fill-current" aria-hidden="true"><path d="M6 4l10 6-10 6z"/></svg><span data-label class="hidden min-[380px]:inline">Tour</span></button>
             <button type="button" data-nav="guide" class="sr-btn" aria-label="How to explore"><span class="text-base leading-none">?</span></button>
         </nav>
 

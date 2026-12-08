@@ -21,7 +21,7 @@ class Stage2VirtualStoreTest extends TestCase
         $r->assertDontSee('Adidas');                                                                                // departments with no stock are not listed
         $r->assertSee(route('collections.index'), false)->assertSee(route('shop'), false);
         $r->assertSee('Virtual Store | ZAARI', false)->assertSee('rel="canonical"', false);
-        $r->assertSee('sr-stage', false)->assertSee('Exit showroom')->assertSee('Skip intro')->assertSee('Normal shop');   // exit is always present
+        $r->assertSee('sr-stage', false)->assertSee('aria-label="Exit showroom"', false)->assertSee('Skip intro')->assertSee('Normal shop');   // exit is always present
     }
 
     public function test_only_the_tiny_loader_is_on_the_page_never_the_3d_code(): void

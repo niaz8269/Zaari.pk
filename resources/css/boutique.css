@@ -1,0 +1,67 @@
+/* ==========================================================================
+   ZAARI BOUTIQUE THEME
+   The shop wears the same colours as the 3D showroom: deep ink, warm ivory text, brass-gold accents.
+   It is scoped to body.theme-boutique, so removing that class restores the light theme.
+   Roles that share one colour token (ivory is both a page and a text colour) are remapped by class here.
+   ========================================================================== */
+html:has(body.theme-boutique) { background: #0d0e11; color-scheme: dark; }
+
+body.theme-boutique {
+    --color-beige: #1b1812;
+    --color-line: #2c2a24;
+    --color-mute: #a8a191;
+    --color-charcoal: #d9d3c3;
+    --color-gold: #C9A24A;
+    --color-gold-deep: #C9A24A;
+    --color-sale: #e07b6e;
+    --color-ok: #7fc08f;
+    background: #0d0e11 radial-gradient(70% 38rem at 50% -8rem, rgba(201, 162, 74, .10), transparent 70%) no-repeat;
+    color: #F3EEE1;
+}
+.theme-boutique ::selection { background: #C9A24A; color: #14120f; }
+.theme-boutique :focus-visible { outline-color: #C9A24A; }
+
+/* surfaces */
+.theme-boutique .bg-ivory { background-color: #0d0e11; }
+.theme-boutique .bg-ivory\/95, .theme-boutique .bg-ivory\/90 { background-color: rgb(13 14 17 / .92); }
+.theme-boutique .bg-ivory\/60 { background-color: rgb(201 162 74 / .08); }
+.theme-boutique .bg-white { background-color: #15130f; }
+.theme-boutique .bg-beige { background-color: #1b1812; }
+.theme-boutique .hover\:bg-white:hover, .theme-boutique .group-hover\/h\:bg-white { background-color: #1f1b14; }
+.theme-boutique .text-ink { color: #F3EEE1; }
+.theme-boutique .border-ink { border-color: rgb(243 238 225 / .75); }
+.theme-boutique .hover\:border-ink:hover { border-color: #C9A24A; }
+.theme-boutique .text-gold-deep, .theme-boutique .eyebrow { color: #C9A24A; }
+.theme-boutique .text-sale { color: #e07b6e; }
+.theme-boutique .bg-ink { background-color: #14120f; }
+.theme-boutique header.sticky { border-bottom-color: rgb(201 162 74 / .22); }
+
+/* buttons */
+.theme-boutique .btn-gold { background: #C9A24A; color: #14120f; }
+.theme-boutique .btn-gold:hover { background: #F3EEE1; color: #14120f; }
+.theme-boutique .btn-dark { background: #F3EEE1; color: #14120f; }
+.theme-boutique .btn-dark:hover { background: #C9A24A; color: #14120f; }
+.theme-boutique .btn-line { border-color: rgb(243 238 225 / .7); color: #F3EEE1; }
+.theme-boutique .btn-line:hover { background: #F3EEE1; color: #14120f; }
+.theme-boutique .bg-gold-deep { background-color: #C9A24A; color: #14120f; }
+.theme-boutique .bg-gold-deep.text-white, .theme-boutique .text-white.bg-gold-deep { color: #14120f; }
+
+/* forms */
+.theme-boutique .field { background: #15130f; color: #F3EEE1; border-color: #3a362d; }
+.theme-boutique .field:focus { border-color: #C9A24A; }
+.theme-boutique .field::placeholder { color: #8b8576; }
+.theme-boutique select.field option { background: #15130f; color: #F3EEE1; }
+.theme-boutique input[type="checkbox"], .theme-boutique input[type="radio"] { accent-color: #C9A24A; }
+
+/* content typography and cards */
+.theme-boutique .prose-z, .theme-boutique .prose-z a { color: #d9d3c3; }
+.theme-boutique .prose-z a { color: #C9A24A; }
+.theme-boutique .tile:hover { box-shadow: 0 30px 50px -30px rgb(0 0 0 / .8); }
+.theme-boutique hr { border-color: #2c2a24; }
+
+/* a thin brass hairline on cards, like the showroom's frames */
+.theme-boutique .border-line { border-color: #2c2a24; }
+.theme-boutique a.border.border-line:hover, .theme-boutique .hover\:border-gold:hover { border-color: #C9A24A; }
+
+/* images with transparent or light matte backgrounds keep a soft frame */
+.theme-boutique img { color-scheme: light; }

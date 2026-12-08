@@ -71,6 +71,7 @@
                     <p class="eyebrow flex items-center gap-3 !text-gold"><span class="h-px w-8 bg-gold" aria-hidden="true"></span>New: the virtual store</p>
                     <h2 class="mt-3 text-4xl leading-[1.05] sm:text-5xl">Step inside ZAARI.</h2>
                     <p class="mt-2 max-w-md text-sm leading-6 text-ivory/75">Walk through our showroom and see real, inspected pairs on the shelves. Optional, and the normal shop is always here.</p>
+                    @if(!empty($showroomStats['pairs']))<p class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] uppercase tracking-[.18em] text-gold"><span>{{ $showroomStats['departments'] }} departments</span><span class="h-3 w-px bg-gold/40" aria-hidden="true"></span><span>{{ number_format($showroomStats['styles']) }} styles</span><span class="h-3 w-px bg-gold/40" aria-hidden="true"></span><span>{{ number_format($showroomStats['pairs']) }} pairs in stock</span></p>@endif
                 </div>
                 <span class="btn-gold shrink-0 gap-3 transition group-hover:bg-ivory group-hover:text-ink">Enter the showroom<svg viewBox="0 0 20 20" class="h-4 w-4 fill-none stroke-current transition-transform duration-300 group-hover:translate-x-1" stroke-width="1.6" aria-hidden="true"><path d="M4 10h12m-4-4 4 4-4 4"/></svg></span>
             </div>

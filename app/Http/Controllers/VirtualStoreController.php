@@ -16,7 +16,7 @@ class VirtualStoreController extends Controller
         // Plain-HTML list for visitors without WebGL and for search engines: only departments that really have products.
         $departments = collect($data['departments'])->map(fn ($d) => $d + ['link_url' => url($d['link'])])->all();
 
-        return view('shop.virtual-store', ['departments' => $departments]);
+        return view('shop.virtual-store', ['departments' => $departments, 'stats' => $this->showroom->stats()]);
     }
 
     /** JSON for the 3D scene: departments that have products, with real product details. */

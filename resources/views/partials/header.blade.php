@@ -15,7 +15,7 @@
                 <svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M3 7h18M3 12h18M3 17h18"/></svg>
             </button>
             <a href="{{ route('home') }}" class="shrink-0" aria-label="ZAARI home">
-                <img src="{{ asset('brand/zaari-wordmark-black.svg') }}" alt="ZAARI" width="124" height="30" class="h-6 w-auto lg:h-7">
+                <img src="{{ asset('brand/zaari-wordmark-white.svg') }}" alt="ZAARI" width="124" height="30" class="h-6 w-auto lg:h-7">
             </a>
         </div>
 
@@ -89,7 +89,7 @@
     <div class="ov-backdrop absolute inset-0 bg-ink/40" @click="$store.ui.menuOpen = false"></div>
     <div class="ov-panel ov-left absolute inset-y-0 left-0 flex w-[86%] max-w-sm flex-col overflow-y-auto bg-ivory p-6">
         <div class="mb-6 flex items-center justify-between">
-            <img src="{{ asset('brand/zaari-wordmark-black.svg') }}" alt="ZAARI" class="h-5 w-auto">
+            <img src="{{ asset('brand/zaari-wordmark-white.svg') }}" alt="ZAARI" class="h-5 w-auto">
             <button @click="$store.ui.menuOpen = false" aria-label="Close menu" class="p-2"><svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
         </div>
         <ul class="divide-y divide-line">

@@ -41,7 +41,7 @@
     <script>(function(d){try{if(!matchMedia('(prefers-reduced-motion: reduce)').matches){d.classList.add('motion');setTimeout(function(){if(!window.zaariMotion)d.classList.remove('motion')},4000);if(location.pathname==='/'&&!sessionStorage.getItem('zi')){d.classList.add('intro');sessionStorage.setItem('zi','1')}}}catch(e){}})(document.documentElement)</script>
     <noscript><style>[data-reveal],[data-split]{opacity:1!important;transform:none!important;clip-path:none!important;visibility:visible!important}</style></noscript>
 </head>
-<body data-cart-count="{{ $cartCount ?? 0 }}">
+<body class="theme-boutique" data-cart-count="{{ $cartCount ?? 0 }}">
     <div id="nav-progress" aria-hidden="true"></div>
     <a href="#main" class="sr-only z-[60] bg-ink px-4 py-3 text-sm text-ivory focus:not-sr-only focus:fixed focus:left-2 focus:top-2">Skip to content</a>
     @include('partials.header')

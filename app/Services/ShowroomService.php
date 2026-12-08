@@ -113,6 +113,7 @@ class ShowroomService
             if (preg_match('/^Grade ([A-D])$/', (string) $b, $m)) $grade = $m[1];
             if ($b === 'Pre-owned') $preowned = true;
         }
+        $p->variants->each(fn ($v) => $v->setRelation('product', $p));     // price lookups must not query again
         $sizes = $p->variants->where('is_active', true)->map(function ($v) {
             $s = $v->option('size'); $c = $v->option('color');
 
@@ -129,6 +130,15 @@ class ShowroomService
             'model' => ($m && $m->is_active) ? ['url' => $m->url, 'hotspots' => collect($m->hotspots ?? [])->map(fn ($h) => ['label' => (string) ($h['label'] ?? ''), 'x' => (float) ($h['x'] ?? 0), 'y' => (float) ($h['y'] ?? 0), 'z' => (float) ($h['z'] ?? 0)])->values()->all()] : null,
             'url' => route('product.show', $p->slug),
         ];
+    }
+
+    /** Real totals for the landing pages: departments, distinct styles on display and pairs in stock. */
+    public function stats(): array
+    {
+        $depts = collect($this->payload()['departments']);
+        $products = $depts->pluck('products')->flatten(1)->unique('id');
+
+        return ['departments' => $depts->count(), 'styles' => $products->count(), 'pairs' => (int) $products->sum('units')];
     }
 
     /** Departments with their products. Empty departments are left out. Cached briefly; live stock comes from availability(). */

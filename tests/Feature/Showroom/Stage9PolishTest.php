@@ -1,0 +1,50 @@
+<?php
+
+namespace Tests\Feature\Showroom;
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class Stage9PolishTest extends TestCase
+{
+    use RefreshDatabase, MakesProducts;
+
+    public function test_the_shop_wears_the_boutique_theme_and_the_light_logo(): void
+    {
+        $this->stockedProduct();
+        $this->get('/')->assertOk()->assertSee('<body class="theme-boutique"', false)->assertSee('zaari-wordmark-white.svg', false)->assertDontSee('zaari-wordmark-black.svg', false);
+        $css = file_get_contents(resource_path('css/boutique.css'));
+        $this->assertStringContainsString('body.theme-boutique', $css);
+        $this->assertStringContainsString("@import './boutique.css';", file_get_contents(resource_path('css/app.css')));
+    }
+
+    public function test_landing_shows_real_totals_and_how_it_works(): void
+    {
+        $this->stockedProduct();
+        $r = $this->get('/virtual-store')->assertOk();
+        $r->assertSee('Pairs in stock')->assertSee('Styles on show')->assertSee('Walk in')->assertSee('Look closer')->assertSee('Buy as usual');
+        $s = app(\App\Services\ShowroomService::class)->stats();
+        $this->assertGreaterThanOrEqual(1, $s['departments']);
+        $this->assertGreaterThanOrEqual(1, $s['pairs']);
+    }
+
+    public function test_home_teaser_shows_totals_only_when_there_is_stock(): void
+    {
+        \App\Models\HomepageSection::firstOrCreate(['type' => 'hero'], ['title' => 'Hero', 'position' => 1, 'is_active' => true]);
+        \App\Models\Banner::create(['placement' => 'hero', 'title' => 'Fresh arrivals', 'link' => '/shop', 'is_active' => true]);
+        $this->get('/')->assertOk()->assertDontSee('pairs in stock');
+        $this->stockedProduct();
+        app(\App\Services\ShowroomService::class)->forget();
+        $this->get('/')->assertOk()->assertSee('pairs in stock');
+    }
+
+    public function test_small_screen_rules_for_the_stage(): void
+    {
+        $v = file_get_contents(resource_path('views/shop/virtual-store.blade.php'));
+        $this->assertStringContainsString('aria-label="Exit showroom"', $v);                       // icon-sized on phones, still named
+        $this->assertStringContainsString('max-h-[calc(100svh-9rem)]', $v);                      // product sheet fits short phones
+        $this->assertStringContainsString('aria-label="Guided tour"', $v);
+        $d = file_get_contents(resource_path('js/showroom/displays.js'));
+        $this->assertStringContainsString('plinth: { w: 0.66, h: 0.74 }', $d);                    // feature card must not hide the rack
+    }
+}
