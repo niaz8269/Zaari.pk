@@ -30,6 +30,11 @@ export function createNavigator({ scene, camera, mount, rig, store, departments,
     store.bays.forEach((b, i) => waypoints.push({ index: i + 1, key: b.key, title: b.title, tagline: departments[i]?.tagline || '', link: departments[i]?.link || null, accent: b.accent, pos: b.viewPos.clone(), look: b.lookAt.clone(), bay: b }));
 
     let current = 0, active = false, tween = null, tourOn = false, tourTimer = null;
+    /* ---- zoom: narrows the field of view (1x to 3.2x) by pinch, wheel or the + / - buttons. It resets whenever the camera travels. ---- */
+    const ZMAX = 3.2; let zoom = 1, tz = 1, lastT = 0;
+    const setZoom = (z, snap = false) => { tz = clamp(z, 1, ZMAX); if (snap) zoom = tz; emit('zoom', tz); };
+    const zoomBy = (f) => { stopTour(true); setZoom(tz * f); };
+    function applyFov() { const f = (camera.userData.baseFov || camera.fov) / zoom; if (Math.abs(camera.fov - f) > 0.01) { camera.fov = f; camera.updateProjectionMatrix(); } }
     const off = { yaw: 0, pitch: 0, ty: 0, tp: 0 };
 
     /* ---- hotspots (glowing rings over each department's plinth) ---- */
@@ -61,7 +66,7 @@ export function createNavigator({ scene, camera, mount, rig, store, departments,
     let focused = false;
     function focusOn(pose) {
         if (!active) return;
-        stopTour(true); if (tween) tween.kill(); focused = true; off.ty = 0; off.tp = 0;
+        stopTour(true); if (tween) tween.kill(); focused = true; off.ty = 0; off.tp = 0; setZoom(1);
         hotspots.forEach((h) => (h.visible = false));
         if (reducedMotion) { rig.pos.copy(pose.pos); rig.look.copy(pose.look); return; }
         const dur = clamp(0.8 + rig.pos.distanceTo(pose.pos) * 0.12, 1.0, 2.2);
@@ -78,7 +83,7 @@ export function createNavigator({ scene, camera, mount, rig, store, departments,
     function goTo(i, { instant = false } = {}) {
         if (!active) return;                                  // not while the entrance sequence is still playing
         i = ((i % waypoints.length) + waypoints.length) % waypoints.length;
-        if (tween) tween.kill();
+        if (tween) tween.kill(); setZoom(1);
         const wp = waypoints[i];
         emit('depart', { from: waypoints[current], to: wp });
         off.ty = 0; off.tp = 0;
@@ -115,15 +120,20 @@ export function createNavigator({ scene, camera, mount, rig, store, departments,
     }
 
     /* ---- drag to look + tap to travel ---- */
-    let drag = null;
+    let drag = null; const pts = new Map(); let pinchD = 0;
     const fov = () => (camera.fov * Math.PI) / 180;
+    const gap = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
     const onDown = (e) => {
         if (!active || e.button > 0) return;
+        pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pts.size === 2) { drag = null; pinchD = gap(); stopTour(true); return; }       // two fingers: pinch to zoom, not a tap or a drag
         drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0, sx: e.clientX, sy: e.clientY };
         mount.setPointerCapture?.(e.pointerId);
         mount.style.cursor = 'grabbing';
     };
     const onMove = (e) => {
+        if (pts.has(e.pointerId)) pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pinchD && pts.size === 2) { const d = gap(); setZoom(tz * (d / pinchD), true); pinchD = d; return; }
         if (drag && e.pointerId === drag.id) {
             const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
             drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
@@ -138,6 +148,7 @@ export function createNavigator({ scene, camera, mount, rig, store, departments,
         }
     };
     const onUp = (e) => {
+        pts.delete(e.pointerId); if (pts.size < 2) pinchD = 0;
         if (!drag || e.pointerId !== drag.id) return;
         const wasTap = drag.moved <= 6;
         drag = null; mount.style.cursor = 'grab';
@@ -149,6 +160,8 @@ export function createNavigator({ scene, camera, mount, rig, store, departments,
         }
     };
     const onLeave = () => emit('hover', null);
+    const onWheel = (e) => { if (!active) return; e.preventDefault(); stopTour(true); setZoom(tz * Math.exp(-e.deltaY * 0.0012)); };
+    mount.addEventListener('wheel', onWheel, { passive: false });
     mount.addEventListener('pointerdown', onDown); mount.addEventListener('pointermove', onMove);
     mount.addEventListener('pointerup', onUp); mount.addEventListener('pointercancel', onUp); mount.addEventListener('pointerleave', onLeave);
     mount.style.cursor = 'default';
@@ -166,6 +179,9 @@ export function createNavigator({ scene, camera, mount, rig, store, departments,
         return out.copy(rig.pos).addScaledVector(dir, 10);
     }
     function update(time) {
+        const dt = Math.min(0.1, Math.max(0, time - lastT)); lastT = time;
+        if (Math.abs(tz - zoom) > 0.001) zoom += (tz - zoom) * Math.min(1, dt * 9); else zoom = tz;
+        applyFov();
         if (!active) return;
         const pulse = 1 + Math.sin(time * 2.2) * 0.08;
         for (const h of hotspots) if (h.visible) { h.scale.setScalar(h.userData.base * pulse); h.material.opacity = 0.75 + Math.sin(time * 2.2 + h.userData.wp) * 0.2; }
@@ -180,9 +196,9 @@ export function createNavigator({ scene, camera, mount, rig, store, departments,
     function dispose() {
         stopTour(true); if (tween) tween.kill();
         mount.removeEventListener('pointerdown', onDown); mount.removeEventListener('pointermove', onMove);
-        mount.removeEventListener('pointerup', onUp); mount.removeEventListener('pointercancel', onUp); mount.removeEventListener('pointerleave', onLeave);
+        mount.removeEventListener('pointerup', onUp); mount.removeEventListener('pointercancel', onUp); mount.removeEventListener('pointerleave', onLeave); mount.removeEventListener('wheel', onWheel);
         hotspots.forEach((h) => { scene.remove(h); h.material.dispose(); }); spriteMat.dispose(); tex.dispose();
     }
 
-    return { waypoints, on, goTo, next, prev, focusOn, release, startTour, stopTour, lookTarget, update, activate, dispose, get focused() { return focused; }, get busy() { return !!drag || !!(tween && tween.isActive()); }, get current() { return current; }, get touring() { return tourOn; }, get active() { return active; } };
+    return { waypoints, on, zoomBy, zoomReset: () => setZoom(1), get zoom() { return tz; }, goTo, next, prev, focusOn, release, startTour, stopTour, lookTarget, update, activate, dispose, get focused() { return focused; }, get busy() { return !!drag || !!(tween && tween.isActive()); }, get current() { return current; }, get touring() { return tourOn; }, get active() { return active; } };
 }

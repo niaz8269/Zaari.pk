@@ -120,10 +120,11 @@
         <aside id="sr-panel" class="absolute inset-x-2 bottom-[4.75rem] z-10 hidden max-h-[calc(100svh-9rem)] overflow-y-auto border border-ivory/20 bg-ink/95 text-ivory shadow-2xl backdrop-blur [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:inset-x-auto sm:bottom-24 sm:right-5 sm:top-16 sm:max-h-none sm:w-[23.5rem]" role="dialog" aria-modal="false" aria-labelledby="sr-p-name">
             <button type="button" id="sr-p-close" class="absolute right-1 top-1 z-10 flex h-11 w-11 items-center justify-center bg-ink/60 text-ivory/80 hover:text-ivory" aria-label="Close product"><svg viewBox="0 0 24 24" class="h-5 w-5 fill-none stroke-current" stroke-width="1.6"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
             <div class="relative bg-[#e8e0d1]" id="sr-p-photos">
-                <img id="sr-p-img" src="" alt="" class="mx-auto block h-[clamp(6.5rem,19vh,16rem)] sm:h-[clamp(8rem,26vh,16rem)] w-full object-contain">
+                <img id="sr-p-img" src="" alt="" class="mx-auto block h-[clamp(6.5rem,19vh,16rem)] sm:h-[clamp(8rem,26vh,16rem)] w-full cursor-zoom-in object-contain">
                 <button type="button" id="sr-p-prev" class="absolute left-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center bg-ink/55 text-ivory" aria-label="Previous photo"><svg viewBox="0 0 20 20" class="h-5 w-5 fill-none stroke-current" stroke-width="1.7"><path d="M12 4 6 10l6 6"/></svg></button>
                 <button type="button" id="sr-p-next" class="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center bg-ink/55 text-ivory" aria-label="Next photo"><svg viewBox="0 0 20 20" class="h-5 w-5 fill-none stroke-current" stroke-width="1.7"><path d="m8 4 6 6-6 6"/></svg></button>
                 <span id="sr-p-count" class="absolute bottom-1.5 left-2 bg-ink/60 px-1.5 text-[10px] tracking-[.14em] text-ivory"></span>
+                <button type="button" id="sr-p-enlarge" class="absolute bottom-1 right-1 z-[6] flex h-11 items-center gap-1.5 bg-ink/65 px-3 text-[10px] uppercase tracking-[.14em] text-ivory hover:bg-ivory hover:text-ink" aria-label="Enlarge photo"><svg viewBox="0 0 20 20" class="h-4 w-4 fill-none stroke-current" stroke-width="1.6" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5"/><path d="m12.5 12.5 4 4M8.5 6.5v4M6.5 8.5h4"/></svg>Zoom</button>
                 <div id="sr-p-3d-host" class="absolute inset-0 z-[5] hidden bg-[#e8e0d1]" tabindex="0" role="group" aria-label="3D model viewer. Drag to rotate, scroll or pinch to zoom, right-drag to pan, arrow keys rotate."></div>
             </div>
             <div class="px-3 pt-2.5"><button type="button" id="sr-p-3d" class="hidden items-center gap-2 border border-gold/60 px-3 py-2 text-[11px] uppercase tracking-[.16em] text-gold hover:bg-gold-deep hover:text-white" aria-pressed="false"><span data-label>View in 3D</span></button></div>
@@ -178,6 +179,31 @@
             <button type="button" data-nav="tour" class="sr-btn !w-auto px-3 sm:px-4" aria-pressed="false" aria-label="Guided tour"><svg viewBox="0 0 20 20" class="h-4 w-4 fill-current" aria-hidden="true"><path d="M6 4l10 6-10 6z"/></svg><span data-label class="hidden min-[380px]:inline">Tour</span></button>
             <button type="button" data-nav="guide" class="sr-btn" aria-label="How to explore"><span class="text-base leading-none">?</span></button>
         </nav>
+
+        {{-- Zoom for the scene: pinch with two fingers, scroll wheel, or these buttons --}}
+        <div id="sr-zoom" class="absolute bottom-[5.25rem] right-3 z-[5] hidden flex-row-reverse gap-1.5 sm:bottom-24 sm:right-6" role="group" aria-label="Zoom the view">
+            <button type="button" data-zoom="in" class="sr-btn !h-11 !w-11" aria-label="Zoom in"><svg viewBox="0 0 20 20" class="h-5 w-5 fill-none stroke-current" stroke-width="1.7" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button>
+            <button type="button" data-zoom="out" class="sr-btn !h-11 !w-11" aria-label="Zoom out"><svg viewBox="0 0 20 20" class="h-5 w-5 fill-none stroke-current" stroke-width="1.7" aria-hidden="true"><path d="M4 10h12"/></svg></button>
+            <button type="button" data-zoom="reset" class="sr-btn hidden !h-11 !w-11 text-[10px]" aria-label="Reset zoom">1×</button>
+        </div>
+
+        {{-- Full-screen photo viewer: tap the photo to zoom, drag to move around, arrows for the next photo --}}
+        <div id="sr-lb" class="absolute inset-0 z-[25] hidden flex-col bg-ink/95 text-ivory" role="dialog" aria-modal="true" aria-label="Photo viewer">
+            <div class="flex items-center justify-between gap-2 p-3">
+                <span id="sr-lb-count" class="text-[11px] uppercase tracking-[.2em] text-ivory/70"></span>
+                <div class="flex gap-1.5">
+                    <button type="button" data-lb="out" class="sr-btn !h-11 !w-11" aria-label="Zoom out"><svg viewBox="0 0 20 20" class="h-5 w-5 fill-none stroke-current" stroke-width="1.7" aria-hidden="true"><path d="M4 10h12"/></svg></button>
+                    <button type="button" data-lb="in" class="sr-btn !h-11 !w-11" aria-label="Zoom in"><svg viewBox="0 0 20 20" class="h-5 w-5 fill-none stroke-current" stroke-width="1.7" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg></button>
+                    <button type="button" data-lb="close" class="sr-btn !h-11 !w-11" aria-label="Close photo viewer"><svg viewBox="0 0 24 24" class="h-5 w-5 fill-none stroke-current" stroke-width="1.6" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+                </div>
+            </div>
+            <div id="sr-lb-scroll" class="flex min-h-0 flex-1 overflow-auto bg-[#e8e0d1] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style="touch-action: pan-x pan-y pinch-zoom"><img id="sr-lb-img" src="" alt="" class="m-auto block max-w-none cursor-zoom-in select-none" draggable="false"></div>
+            <div class="flex items-center justify-between gap-2 p-3" style="padding-bottom: max(.75rem, env(safe-area-inset-bottom))">
+                <button type="button" data-lb="prev" class="sr-btn" aria-label="Previous photo"><svg viewBox="0 0 20 20" class="h-5 w-5 fill-none stroke-current" stroke-width="1.7" aria-hidden="true"><path d="M12 4 6 10l6 6"/></svg></button>
+                <p class="text-center text-[11px] uppercase tracking-[.16em] text-ivory/60">Tap the photo to zoom</p>
+                <button type="button" data-lb="next" class="sr-btn" aria-label="Next photo"><svg viewBox="0 0 20 20" class="h-5 w-5 fill-none stroke-current" stroke-width="1.7" aria-hidden="true"><path d="m8 4 6 6-6 6"/></svg></button>
+            </div>
+        </div>
 
         {{-- First-visit guide (also reopened with ?) --}}
         <div id="sr-guide" class="absolute inset-0 z-20 hidden bg-ink/75 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="sr-guide-title">

@@ -88,8 +88,8 @@ export function bindUi({ root, nav, departments, reducedMotion, coarse, ext = {}
 
     /* ---------- guide ---------- */
     guideText.innerHTML = coarse
-        ? '<li><strong>Look around:</strong> drag with one finger.</li><li><strong>Move:</strong> tap a glowing ring, or use the arrows at the bottom.</li><li><strong>Departments:</strong> open the list for a floor plan.</li><li><strong>Tour:</strong> sit back and let the camera walk you through.</li><li><strong>Sound:</strong> optional, off until you tap the speaker.</li><li><strong>Leave any time:</strong> “Exit showroom” at the top.</li>'
-        : '<li><strong>Look around:</strong> click and drag.</li><li><strong>Move:</strong> click a glowing ring, or press <kbd>←</kbd> <kbd>→</kbd>. <kbd>Home</kbd> returns to the hall.</li><li><strong>Departments:</strong> press <kbd>M</kbd> for the list and floor plan.</li><li><strong>Tour:</strong> press <kbd>T</kbd> to start or pause.</li><li><strong>Sound:</strong> optional and off by default. Press <kbd>S</kbd> or use the speaker button.</li><li><strong>Leave any time:</strong> <kbd>Esc</kbd> or “Exit showroom”.</li>';
+        ? '<li><strong>Look around:</strong> drag with one finger.</li><li><strong>Zoom:</strong> pinch with two fingers, or use the + and − buttons.</li><li><strong>Move:</strong> tap a glowing ring, or use the arrows at the bottom.</li><li><strong>Departments:</strong> open the list for a floor plan.</li><li><strong>Tour:</strong> sit back and let the camera walk you through.</li><li><strong>Sound:</strong> optional, off until you tap the speaker.</li><li><strong>Leave any time:</strong> “Exit showroom” at the top.</li>'
+        : '<li><strong>Look around:</strong> click and drag.</li><li><strong>Zoom:</strong> scroll wheel, or the + and − buttons.</li><li><strong>Move:</strong> click a glowing ring, or press <kbd>←</kbd> <kbd>→</kbd>. <kbd>Home</kbd> returns to the hall.</li><li><strong>Departments:</strong> press <kbd>M</kbd> for the list and floor plan.</li><li><strong>Tour:</strong> press <kbd>T</kbd> to start or pause.</li><li><strong>Sound:</strong> optional and off by default. Press <kbd>S</kbd> or use the speaker button.</li><li><strong>Leave any time:</strong> <kbd>Esc</kbd> or “Exit showroom”.</li>';
     function openGuide() { guide.classList.remove('hidden'); nav.stopTour(); guideClose.focus(); }
     function closeGuide() { if (guide.classList.contains('hidden')) return; guide.classList.add('hidden'); try { localStorage.setItem('zs_guide_seen', '1'); } catch (e) {} bar.querySelector('[data-nav="next"]').focus(); }
     listen(bar.querySelector('[data-nav="guide"]'), 'click', openGuide);
@@ -121,8 +121,18 @@ export function bindUi({ root, nav, departments, reducedMotion, coarse, ext = {}
         else if ((k === 's' || k === 'S') && ext.toggleSound) { ext.toggleSound(); }
     }, true);
 
+    const zoomBox = $('#sr-zoom');
+    const zoomReset = zoomBox && zoomBox.querySelector('[data-zoom="reset"]');
+    if (zoomBox) {
+        listen(zoomBox.querySelector('[data-zoom="in"]'), 'click', () => nav.zoomBy(1.45));
+        listen(zoomBox.querySelector('[data-zoom="out"]'), 'click', () => nav.zoomBy(1 / 1.45));
+        listen(zoomReset, 'click', () => nav.zoomReset());
+    }
+    const offZoom = nav.on('zoom', (z) => { if (zoomReset) { zoomReset.classList.toggle('hidden', z <= 1.01); zoomReset.textContent = z.toFixed(1).replace('.0', '') + '×'; } });
+
     function entered() {
         isEntered = true;
+        if (zoomBox) { zoomBox.classList.remove('hidden'); zoomBox.classList.add('flex'); }
         bar.classList.remove('hidden'); bar.classList.add('flex'); card.classList.remove('hidden');
         showCard(nav.waypoints[nav.current]);
         let seen = false; try { seen = localStorage.getItem('zs_guide_seen') === '1'; } catch (e) {}
@@ -130,7 +140,8 @@ export function bindUi({ root, nav, departments, reducedMotion, coarse, ext = {}
     }
 
     function dispose() {
-        cleanups.forEach((f) => f()); offDepart(); offArrive(); offHover(); offTour();
+        cleanups.forEach((f) => f()); offDepart(); offArrive(); offHover(); offTour(); offZoom();
+        if (zoomBox) { zoomBox.classList.add('hidden'); zoomBox.classList.remove('flex'); }
         list.innerHTML = ''; map.innerHTML = '';
         bar.classList.add('hidden'); bar.classList.remove('flex'); card.classList.add('hidden'); menu.classList.add('hidden'); guide.classList.add('hidden'); tip.classList.add('hidden');
     }

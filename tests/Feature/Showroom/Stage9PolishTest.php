@@ -81,4 +81,17 @@ class Stage9PolishTest extends TestCase
         $this->assertStringContainsString('overscroll-none', $v);
         $this->assertStringContainsString('[-webkit-touch-callout:none]', $v);
     }
+
+    public function test_products_can_be_zoomed_on_phones_and_desktops(): void
+    {
+        $n = file_get_contents(resource_path('js/showroom/navigation.js'));
+        foreach (['const ZMAX = 3.2', 'pinchD = gap()', "addEventListener('wheel', onWheel, { passive: false })", 'zoomBy', 'zoomReset', 'camera.userData.baseFov'] as $x) $this->assertStringContainsString($x, $n);
+        $this->assertStringContainsString('setZoom(1)', $n);                                     // zoom resets whenever the camera travels
+        $i = file_get_contents(resource_path('js/showroom/index.js'));
+        $this->assertStringContainsString('(w / h) < 0.8 ? 46', $i);                              // tighter lens on upright phones
+        $v = $this->stockedProduct() ? $this->get('/virtual-store')->assertOk() : null;
+        foreach (['id="sr-zoom"', 'data-zoom="in"', 'data-zoom="out"', 'data-zoom="reset"', 'id="sr-lb"', 'id="sr-lb-img"', 'id="sr-p-enlarge"', 'Tap the photo to zoom', 'touch-action: pan-x pan-y pinch-zoom'] as $x) $v->assertSee($x, false);
+        $p = file_get_contents(resource_path('js/showroom/panel.js'));
+        $this->assertStringNotContainsString("track('zoom'", $p);                                // the events table only accepts its known event names
+    }
 }

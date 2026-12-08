@@ -36,6 +36,45 @@ export function bindPanel({ root, nav, displays, availUrl, reducedMotion }) {
         thumbs.querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-current', k === idx ? 'true' : 'false'));
     }
 
+    /* ---- full-screen photo viewer: tap to zoom, scroll/drag to move, arrows for the next photo ---- */
+    const lb = $('#sr-lb'), lbImg = $('#sr-lb-img'), lbCount = $('#sr-lb-count'), lbScroll = $('#sr-lb-scroll');
+    let lbZoom = 1, lbOpener = null;
+    const lbOpen = () => lb && !lb.classList.contains('hidden');
+    function lbApply(z) {
+        lbZoom = Math.max(1, Math.min(4, z));
+        lbImg.style.width = (lbZoom * 100) + '%';
+        lbImg.style.maxHeight = lbZoom === 1 ? '100%' : 'none'; lbImg.style.objectFit = 'contain';
+        lbImg.classList.toggle('cursor-zoom-in', lbZoom === 1); lbImg.classList.toggle('cursor-zoom-out', lbZoom > 1);
+        if (lbZoom === 1) { lbScroll.scrollLeft = 0; lbScroll.scrollTop = 0; }
+        else requestAnimationFrame(() => { lbScroll.scrollLeft = (lbScroll.scrollWidth - lbScroll.clientWidth) / 2; lbScroll.scrollTop = (lbScroll.scrollHeight - lbScroll.clientHeight) / 2; });
+    }
+    function lbShow(i) {
+        const list = (product && product.images) || []; if (!list.length) return;
+        const k = (i + list.length) % list.length; idx = k; showImage(k);
+        lbImg.src = list[k].url; lbImg.alt = list[k].alt || product.name;
+        lbCount.textContent = list.length > 1 ? `Photo ${k + 1} of ${list.length}` : ''; lbApply(1);
+    }
+    function lbOpenAt() { if (!lb || !product || !(product.images || []).length) return; lbOpener = document.activeElement; lb.classList.remove('hidden'); lb.classList.add('flex'); lbShow(idx); lb.querySelector('[data-lb="close"]').focus(); }
+    function lbClose() { if (!lbOpen()) return; lb.classList.add('hidden'); lb.classList.remove('flex'); lbImg.removeAttribute('src'); lbOpener && lbOpener.focus && lbOpener.focus(); }
+    if (lb) {
+        listen($('#sr-p-enlarge'), 'click', lbOpenAt); listen(img, 'click', lbOpenAt);
+        listen(lbImg, 'click', () => lbApply(lbZoom > 1 ? 1 : 2.5));
+        listen(lb.querySelector('[data-lb="in"]'), 'click', () => lbApply(lbZoom + 0.75));
+        listen(lb.querySelector('[data-lb="out"]'), 'click', () => lbApply(lbZoom - 0.75));
+        listen(lb.querySelector('[data-lb="close"]'), 'click', lbClose);
+        listen(lb.querySelector('[data-lb="prev"]'), 'click', () => lbShow(idx - 1));
+        listen(lb.querySelector('[data-lb="next"]'), 'click', () => lbShow(idx + 1));
+        const onKey = (e) => {
+            if (!lbOpen()) return;
+            if (e.key === 'Escape') { lbClose(); e.stopImmediatePropagation(); e.preventDefault(); }
+            else if (e.key === 'ArrowLeft') { lbShow(idx - 1); e.stopImmediatePropagation(); }
+            else if (e.key === 'ArrowRight') { lbShow(idx + 1); e.stopImmediatePropagation(); }
+            else if (e.key === '+' || e.key === '=') lbApply(lbZoom + 0.75); else if (e.key === '-') lbApply(lbZoom - 0.75);
+        };
+        document.addEventListener('keydown', onKey, true); cleanups.push(() => document.removeEventListener('keydown', onKey, true));
+        cleanups.push(lbClose);
+    }
+
     /** Variants grouped the way a shopper thinks: pick a colour (if there is more than one), then a size. */
     const variants = () => product.sizes || [];
     const colourList = () => { const seen = new Map(); for (const v of variants()) if (v.color && !seen.has(v.color)) seen.set(v.color, v.color_hex || '#cccccc'); return [...seen]; };

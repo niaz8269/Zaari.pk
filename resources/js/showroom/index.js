@@ -122,7 +122,9 @@ export async function startShowroom({ root, mount, dataUrl, availUrl, screenText
     const resize = () => {
         const w = mount.clientWidth || window.innerWidth, h = mount.clientHeight || window.innerHeight;
         renderer.setSize(w, h, false); camera.aspect = w / h;
-        camera.fov = w < 700 ? 62 : 52; camera.updateProjectionMatrix();
+        // phones held upright see a narrow slice, so use a tighter lens there: the shelves fill the screen instead of floating in it
+        camera.userData.baseFov = (w / h) < 0.8 ? 46 : (w < 700 ? 62 : 52);
+        camera.fov = camera.userData.baseFov; camera.updateProjectionMatrix();
     };
     const ro = new ResizeObserver(resize); ro.observe(mount); resize();
 
