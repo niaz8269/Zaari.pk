@@ -1,6 +1,6 @@
 # ZAARI Deployment Guide (https://zaari.pk)
 
-**Status: not deployed.** Nothing in this repository has been pushed to a server. These are the steps to do it.
+**Status: deployed 2026-12-08 to the 20i package for zaari.pk** (code at `~/zaari`, web root `public_html` is a symlink to `zaari/public`; backups in `~/backups`). HTTPS: Let's Encrypt wildcard certificate went live about 35 minutes after activation; "Force HTTPS" was switched on in the 20i panel (the HTTP redirect can take up to 30 minutes to start). The live database still holds the demo catalogue. Below are the steps used.
 
 ## Requirements
 
