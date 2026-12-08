@@ -55,6 +55,7 @@ class AuthController extends Controller
         if ($user->marketing_consent) {
             \App\Models\NewsletterSubscriber::firstOrCreate(['email' => $user->email], ['source' => 'register', 'token' => Str::random(32)]);
         }
+        try { app(\App\Services\LeadConversionService::class)->forUser($user); } catch (\Throwable $e) { report($e); }   // links a matching lead to the new account
         Auth::login($user);
         $request->session()->regenerate();
         $this->carts->mergeOnLogin($user->id);

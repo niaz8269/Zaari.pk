@@ -39,6 +39,8 @@
         ['Customer leads', 'admin.leads.index', [], 'leads'],
         ['Lead segments', 'admin.lead-segments.index', [], 'leads'],
         ['Campaigns', 'admin.campaigns.index', [], 'leads_marketing'],
+        ['Demand insights', 'admin.lead-demand', [], 'leads'],
+        ['Lead conversion', 'admin.lead-conversion', [], 'leads'],
         ['Reviews', 'admin.reviews', [], 'reviews'],
         ['Coupons', 'admin.resource.index', ['coupons'], 'marketing'],
         ['Banners', 'admin.resource.index', ['banners'], 'marketing'],

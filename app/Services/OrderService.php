@@ -128,6 +128,7 @@ class OrderService
         Admin::log('order_placed', $order, $order->number);
         try {
             \App\Events\OrderPlaced::dispatch($order);
+            app(\App\Services\LeadConversionService::class)->forOrder($order);
             if (! empty($data['save_address']) && $userId) $this->saveAddress($data, $userId);
             if (! empty($data['marketing_consent'])) {
                 if ($userId) \App\Models\User::whereKey($userId)->update(['marketing_consent' => true]);
@@ -200,6 +201,7 @@ class OrderService
         $changed = $this->applyStatus($order, $status, $userId, $note);
         try {
             \App\Events\OrderStatusChanged::dispatch($changed, $from, $changed->status);
+            app(\App\Services\LeadConversionService::class)->forOrder($changed);
         } catch (\Throwable $e) {
             report($e); // a failing listener must never undo or block the status change
         }

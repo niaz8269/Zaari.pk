@@ -59,6 +59,20 @@
         <p class="text-sm text-mute">Last contacted: {{ $lead->last_contacted_at?->format('d M Y H:i') ?? 'never' }}</p>
     </div>
 
+    @php($conv = app(\App\Services\LeadConversionService::class)->stats($lead))
+    <div class="border border-line bg-white p-5 text-sm">
+        <h2 class="text-2xl">Conversion</h2>
+        <dl class="mt-3 grid grid-cols-[130px_1fr] gap-y-1.5">
+            <dt class="text-mute">Signed up</dt><dd>{{ $lead->created_at->format('d M Y') }}</dd>
+            <dt class="text-mute">Account</dt><dd>{{ $lead->user ? 'Linked: '.$lead->user->email : 'No account linked' }}</dd>
+            <dt class="text-mute">First purchase</dt><dd>@if($conv['first'])<a class="underline" href="{{ route('admin.orders.show', $conv['first']) }}">Order {{ $conv['first']->number }}</a> on {{ $conv['first']->created_at->format('d M Y') }} ({{ $lead->conversion_basis === 'account' ? 'matched by account' : 'matched by phone number' }})@else Not yet @endif</dd>
+            <dt class="text-mute">Orders counted</dt><dd>{{ $conv['orders'] }}</dd>
+            <dt class="text-mute">Total spent</dt><dd>Rs. {{ number_format($conv['spend']) }}</dd>
+            <dt class="text-mute">Days to buy</dt><dd>{{ $conv['days'] ?? '—' }}</dd>
+        </dl>
+        <p class="mt-2 text-xs text-mute">Only orders on the linked account or with this WhatsApp number, placed after sign-up and not cancelled or returned, are counted.</p>
+    </div>
+
     @php($messages = $lead->messages()->with('campaign:id,name')->latest('id')->limit(15)->get())
     @if($messages->count())
     <div class="border border-line bg-white p-5 text-sm">

@@ -84,6 +84,7 @@ class AccountController extends Controller
             'marketing_consent' => $request->boolean('marketing_consent'),
         ])->save();
         Admin::log('profile_updated', $user, $user->email);
+        try { app(\App\Services\LeadConversionService::class)->forUser($user->fresh()); } catch (\Throwable $e) { report($e); }
 
         return back()->with('status', 'Profile updated.');
     }

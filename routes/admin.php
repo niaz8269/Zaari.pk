@@ -152,6 +152,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'staff'])->group(fun
     });
 
     Route::middleware('staff:leads')->group(function () {
+        Route::get('lead-demand', [\App\Http\Controllers\Admin\LeadInsightsController::class, 'demand'])->name('lead-demand');
+        Route::get('lead-conversion', [\App\Http\Controllers\Admin\LeadInsightsController::class, 'conversion'])->name('lead-conversion');
         Route::get('products/{id}/matching-customers', [\App\Http\Controllers\Admin\ProductMatchController::class, 'show'])->whereNumber('id')->name('leads.matches');
         Route::get('lead-segments', [LeadSegmentController::class, 'index'])->name('lead-segments.index');
         Route::post('lead-segments', [LeadSegmentController::class, 'store'])->name('lead-segments.store');
