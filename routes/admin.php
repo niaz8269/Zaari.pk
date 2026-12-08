@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\PairController;
 use App\Http\Controllers\Admin\PairListingController;
+use App\Http\Controllers\Admin\ProcurementReportController;
 use App\Http\Controllers\Admin\PurchaseController;
 use App\Http\Controllers\Admin\ReceivingController;
 use App\Http\Controllers\Admin\SortingController;
@@ -57,6 +58,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'staff'])->group(fun
         Route::post('purchases/{purchase}/bales', [PurchaseController::class, 'storeBale'])->name('purchases.bales.store');
         Route::put('purchases/{purchase}/bales/{bale}', [PurchaseController::class, 'updateBale'])->name('purchases.bales.update');
         Route::delete('purchases/{purchase}/bales/{bale}', [PurchaseController::class, 'destroyBale'])->name('purchases.bales.destroy');
+        Route::get('procurement-reports', [ProcurementReportController::class, 'index'])->name('procurement-reports');
+        Route::get('procurement-reports/{key}/export', [ProcurementReportController::class, 'export'])->name('procurement-reports.export');
+        Route::get('lot-profitability', [ProcurementReportController::class, 'lots'])->name('lot-profitability.index');
+        Route::get('lot-profitability/{purchase}', [ProcurementReportController::class, 'lot'])->name('lot-profitability.show');
+        Route::get('pair-inventory', [ProcurementReportController::class, 'inventory'])->name('pair-inventory');
         Route::get('allocation', [AllocationController::class, 'index'])->name('allocation.index');
         Route::get('allocation/{purchase}', [AllocationController::class, 'show'])->name('allocation.show');
         Route::post('allocation/{purchase}/preview', [AllocationController::class, 'preview'])->name('allocation.preview');
@@ -80,6 +86,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'staff'])->group(fun
         Route::get('sorting', [SortingController::class, 'sorting'])->name('sorting.index');
         Route::get('inspection', [SortingController::class, 'inspection'])->name('inspection.index');
         Route::post('pairs/bulk-status', [SortingController::class, 'bulk'])->name('pairs.bulk');
+        Route::get('bales', [ProcurementReportController::class, 'bales'])->name('bales.index');
         Route::get('pairs', [PairController::class, 'index'])->name('pairs.index');
         Route::get('pairs/export', [PairController::class, 'export'])->name('pairs.export');
         Route::post('pairs/bulk-edit', [PairController::class, 'bulkEdit'])->name('pairs.bulk-edit');
