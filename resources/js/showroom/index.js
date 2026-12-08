@@ -10,6 +10,8 @@ import { createDisplays } from './displays.js';
 import { bindPanel } from './panel.js';
 import { fetchShowroomData, fetchAvailability } from './data.js';
 import { track } from './analytics.js';
+import { createAudio } from './audio.js';
+import { createDust } from './fx.js';
 
 /**
  * Starts the virtual store inside `mount`. Loaded lazily: this file (and three + gsap) is only fetched when a visitor presses "Enter Showroom".
@@ -54,28 +56,64 @@ export async function startShowroom({ root, mount, dataUrl, availUrl, tier = 'ba
     onProgress(0.9, 'Opening the doors');
 
     /* ---------------- Camera rig and navigation ---------------- */
+    if (!reducedMotion) { store.fx.setLightLevel(0.2); if (store.fx.signMat) store.fx.signMat.opacity = 0; }      // dark until the entrance switches the building on
     const rig = { pos: new THREE.Vector3(0, 1.65, 28), look: new THREE.Vector3(0, 3.6, HALL.front) };
     const target = new THREE.Vector3();
-    const displays = createDisplays({ scene, store, departments, q, quality: q });
+    const displays = createDisplays({ scene, store, departments, q, quality: q, reducedMotion });
     const nav = createNavigator({ scene, camera, mount, rig, store, departments, reducedMotion, coarse, getPickables: displays.pickables });
     const ext = {};
     const ui = bindUi({ root, nav, departments, reducedMotion, coarse, ext });
     const panel = bindPanel({ root, nav, displays, availUrl, reducedMotion });
     ext.panel = panel;
 
+    /* ---------------- Optional sound (off by default; nothing plays until the visitor turns it on) ---------------- */
+    const sndBtn = root.querySelector('#sr-audio'), volEl = root.querySelector('#sr-vol'), live = root.querySelector('#sr-live');
+    const audio = createAudio({ onChange: ({ on, vol }) => syncSound(on, vol) });
+    function syncSound(on, vol) {
+        if (!sndBtn) return;
+        sndBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); sndBtn.setAttribute('aria-label', on ? 'Turn sound off' : 'Turn sound on'); sndBtn.title = on ? 'Sound is on' : 'Sound is off';
+        sndBtn.querySelector('[data-snd="on"]').classList.toggle('hidden', !on); sndBtn.querySelector('[data-snd="off"]').classList.toggle('hidden', on);
+        if (volEl) { volEl.classList.toggle('hidden', !on); volEl.value = Math.round(vol * 100); }
+    }
+    let stopArming = () => {};
+    if (sndBtn) {
+        if (root.dataset.audio !== '1' || !audio.supported) sndBtn.classList.add('hidden');
+        else {
+            sndBtn.addEventListener('click', async () => {
+                if (audio.on) { audio.disable(); live.textContent = 'Sound off'; return; }
+                const ok = await audio.enable();
+                live.textContent = ok ? 'Sound on' : 'Sound is not available on this device';
+                if (ok) audio.play('tick');
+            });
+            if (volEl) volEl.addEventListener('input', () => audio.setVolume(volEl.value / 100));
+            syncSound(false, audio.volume);
+            stopArming = audio.armOnGesture(root.querySelector('#sr-stage'));                 // a remembered "on" starts at the first tap or key, never by itself
+        }
+    }
+    ext.toggleSound = () => sndBtn && !sndBtn.classList.contains('hidden') && sndBtn.click();
+
     // choosing a shoe: the camera comes to it and its real details open
     nav.on('select', (mesh) => {
         const it = displays.find(mesh); if (!it) return;
         track('select', { product: it.product.id, section: departments[it.bay]?.key });
+        audio.play('open'); displays.pulse(mesh);
         nav.focusOn(displays.focusPose(mesh)); panel.open(it.product);
     });
     // arriving at a department: load its photos (and its neighbours'), and ask the server what is still available
+    let firstArrival = true;
     nav.on('arrive', async (wp) => {
+        if (!firstArrival) audio.play('arrive'); firstArrival = false;
         displays.ensurePhotos(Math.max(0, wp.index - 1));
         if (wp.bay) track('section', { section: wp.key });
         if (wp.bay) { const items = await fetchAvailability(availUrl, displays.idsForBay(wp.index - 1)); if (items.length) displays.applyAvailability(items); }
     });
     nav.on('depart', () => panel.close({ release: false }));
+    // adding to the bag: a soft confirmation sound and a small bump on the bag icon
+    const onAdded = () => { audio.play('add'); const bag = root.querySelector('#sr-bag'); if (bag && !reducedMotion) { bag.classList.remove('sr-bump'); void bag.offsetWidth; bag.classList.add('sr-bump'); } };
+    root.addEventListener('sr:added', onAdded);
+
+    // a few dust motes in the light: high quality only, never with reduced motion
+    const dust = (q.detail === 'full' && !reducedMotion) ? createDust({ scene }) : null;
 
     const resize = () => {
         const w = mount.clientWidth || window.innerWidth, h = mount.clientHeight || window.innerHeight;
@@ -90,7 +128,7 @@ export async function startShowroom({ root, mount, dataUrl, availUrl, tier = 'ba
         const dt = Math.min(clock.getDelta(), 0.1); time += dt;
         if (q.fpsCap && (performance.now() - last) < 1000 / q.fpsCap - 2) return;
         last = performance.now();
-        store.update(time, dt); nav.update(time); displays.update(time, reducedMotion);
+        store.update(time, dt, reducedMotion); nav.update(time); displays.update(time, reducedMotion); if (dust) dust.update(time, dt);
         camera.position.copy(rig.pos);
         camera.lookAt(nav.active ? nav.lookTarget(target, dt) : rig.look);
         renderer.render(scene, camera);
@@ -110,13 +148,18 @@ export async function startShowroom({ root, mount, dataUrl, availUrl, tier = 'ba
 
     const final = nav.waypoints[0];
     let tl = null, entered = false;
-    const enterHall = () => { if (entered) return; entered = true; nav.activate(); ui.entered(); onEntered(); };
+    const enterHall = () => { if (entered) return; entered = true; nav.activate(); displays.reveal({ instant: reducedMotion }); ui.entered(); onEntered(); };
 
     const play = () => {
         if (reducedMotion) {
-            rig.pos.copy(final.pos); rig.look.copy(final.look); open.v = 1; applyDoors(); enterHall(); return;
+            store.fx.setLightLevel(1); rig.pos.copy(final.pos); rig.look.copy(final.look); open.v = 1; applyDoors(); enterHall(); return;
         }
+        // the building switches on: sign first, then the hall lights, then the chime as the doors open
+        const lightObj = { v: 0.2 }; store.fx.setLightLevel(0.2); if (store.fx.signMat) store.fx.signMat.opacity = 0;
         tl = gsap.timeline({ defaults: { ease: 'power2.inOut' }, onComplete: enterHall });
+        if (store.fx.signMat) tl.to(store.fx.signMat, { opacity: 1, duration: 1.8, ease: 'power1.out' }, 0.3);
+        tl.to(lightObj, { v: 1, duration: 3, ease: 'power1.inOut', onUpdate: () => store.fx.setLightLevel(lightObj.v) }, 1.0)
+          .call(() => audio.play('chime'), null, 3.0);
         tl.to(rig.pos, { z: 15.5, y: 1.62, duration: 4.2, ease: 'power1.inOut' }, 0)
           .to(rig.look, { y: 2.6, z: HALL.front - 1, duration: 4.2, ease: 'power1.inOut' }, 0)
           .to(open, { v: 1, duration: 1.8, ease: 'power2.inOut', onUpdate: applyDoors }, 3.0)
@@ -140,6 +183,7 @@ export async function startShowroom({ root, mount, dataUrl, availUrl, tier = 'ba
         document.removeEventListener('visibilitychange', onVis);
         renderer.domElement.removeEventListener('webglcontextlost', lost);
         ro.disconnect();
+        stopArming(); root.removeEventListener('sr:added', onAdded); audio.dispose(); if (dust) dust.dispose();
         panel.dispose(); ui.dispose(); nav.dispose(); displays.dispose(); store.dispose();
         if (env) env.dispose(); if (pmrem) pmrem.dispose();
         if (scene.background && scene.background.dispose) scene.background.dispose();
@@ -161,5 +205,5 @@ export async function startShowroom({ root, mount, dataUrl, availUrl, tier = 'ba
         return { msPerFrame: Math.round(ms * 100) / 100, fpsPotential: Math.round(1000 / ms) };
     };
 
-    return { play, skipIntro, dispose, tier, bays: store.bays, camera, rig, stats, bench, nav, displays, panel, departments };
+    return { play, skipIntro, dispose, tier, bays: store.bays, camera, rig, stats, bench, nav, displays, panel, departments, audio };
 }

@@ -88,8 +88,8 @@ export function bindUi({ root, nav, departments, reducedMotion, coarse, ext = {}
 
     /* ---------- guide ---------- */
     guideText.innerHTML = coarse
-        ? '<li><strong>Look around:</strong> drag with one finger.</li><li><strong>Move:</strong> tap a glowing ring, or use the arrows at the bottom.</li><li><strong>Departments:</strong> open the list for a floor plan.</li><li><strong>Tour:</strong> sit back and let the camera walk you through.</li><li><strong>Leave any time:</strong> “Exit showroom” at the top.</li>'
-        : '<li><strong>Look around:</strong> click and drag.</li><li><strong>Move:</strong> click a glowing ring, or press <kbd>←</kbd> <kbd>→</kbd>. <kbd>Home</kbd> returns to the hall.</li><li><strong>Departments:</strong> press <kbd>M</kbd> for the list and floor plan.</li><li><strong>Tour:</strong> press <kbd>T</kbd> to start or pause.</li><li><strong>Leave any time:</strong> <kbd>Esc</kbd> or “Exit showroom”.</li>';
+        ? '<li><strong>Look around:</strong> drag with one finger.</li><li><strong>Move:</strong> tap a glowing ring, or use the arrows at the bottom.</li><li><strong>Departments:</strong> open the list for a floor plan.</li><li><strong>Tour:</strong> sit back and let the camera walk you through.</li><li><strong>Sound:</strong> optional, off until you tap the speaker.</li><li><strong>Leave any time:</strong> “Exit showroom” at the top.</li>'
+        : '<li><strong>Look around:</strong> click and drag.</li><li><strong>Move:</strong> click a glowing ring, or press <kbd>←</kbd> <kbd>→</kbd>. <kbd>Home</kbd> returns to the hall.</li><li><strong>Departments:</strong> press <kbd>M</kbd> for the list and floor plan.</li><li><strong>Tour:</strong> press <kbd>T</kbd> to start or pause.</li><li><strong>Sound:</strong> optional and off by default. Press <kbd>S</kbd> or use the speaker button.</li><li><strong>Leave any time:</strong> <kbd>Esc</kbd> or “Exit showroom”.</li>';
     function openGuide() { guide.classList.remove('hidden'); nav.stopTour(); guideClose.focus(); }
     function closeGuide() { if (guide.classList.contains('hidden')) return; guide.classList.add('hidden'); try { localStorage.setItem('zs_guide_seen', '1'); } catch (e) {} bar.querySelector('[data-nav="next"]').focus(); }
     listen(bar.querySelector('[data-nav="guide"]'), 'click', openGuide);
@@ -118,6 +118,7 @@ export function bindUi({ root, nav, departments, reducedMotion, coarse, ext = {}
         else if (k === 't' || k === 'T') { nav.touring ? nav.stopTour() : nav.startTour(); }
         else if (k === 'm' || k === 'M') { menu.classList.contains('hidden') ? openMenu() : closeMenu(); }
         else if (k === 'h' || k === 'H' || k === '?') { openGuide(); }
+        else if ((k === 's' || k === 'S') && ext.toggleSound) { ext.toggleSound(); }
     }, true);
 
     function entered() {

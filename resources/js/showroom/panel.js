@@ -114,6 +114,7 @@ export function bindPanel({ root, nav, displays, availUrl, reducedMotion }) {
         try {
             const j = await window.zaari.post(addUrl, { variant_id: v.variant, quantity: 1, source: 'showroom' });
             setBag(j.count);
+            panel.dispatchEvent(new CustomEvent('sr:added', { bubbles: true }));
             track('add_to_cart', { product: p.id });
             say('Added to your bag.', 'ok'); after.classList.remove('hidden'); after.classList.add('grid');
             live.textContent = `${p.name} added to your bag`;

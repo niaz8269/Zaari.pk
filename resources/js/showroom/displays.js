@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import gsap from 'gsap';
 import { money } from './data.js';
 
 /**
@@ -61,12 +62,16 @@ function soldTexture() {
     return t;
 }
 
-export function createDisplays({ scene, store, departments, q, quality }) {
+export function createDisplays({ scene, store, departments, q, quality, reducedMotion = false }) {
     const group = new THREE.Group(); scene.add(group);
     const geoShelf = new THREE.PlaneGeometry(CARD.shelf.w, CARD.shelf.h), geoPlinth = new THREE.PlaneGeometry(CARD.plinth.w, CARD.plinth.h);
     const frameShelf = new THREE.BoxGeometry(CARD.shelf.w + 0.035, CARD.shelf.h + 0.035, 0.018), framePlinth = new THREE.BoxGeometry(CARD.plinth.w + 0.05, CARD.plinth.h + 0.05, 0.022);
     const frameMat = new THREE.MeshStandardMaterial({ color: 0xb08d3c, roughness: 0.4, metalness: 0.85 });
     const soldTex = soldTexture();
+    // soft halo behind each feature display (not on the lowest quality)
+    const hc = document.createElement('canvas'); hc.width = hc.height = 128; { const g = hc.getContext('2d'); const r = g.createRadialGradient(64, 64, 8, 64, 64, 64); r.addColorStop(0, 'rgba(255,226,168,.55)'); r.addColorStop(1, 'rgba(255,226,168,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); }
+    const haloTex = new THREE.CanvasTexture(hc); haloTex.colorSpace = THREE.SRGBColorSpace;
+    const haloGeo = new THREE.PlaneGeometry(2.1, 2.3), haloMat = new THREE.MeshBasicMaterial({ map: haloTex, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
     const soldMat = new THREE.MeshBasicMaterial({ map: soldTex, transparent: true, toneMapped: false, depthWrite: false });
     const maxProducts = Math.max(1, quality.products || 13);
     const items = [];                                         // every display
@@ -96,7 +101,9 @@ export function createDisplays({ scene, store, departments, q, quality }) {
             const x = kind === 'plinth' ? slot.x : slot.x + (bay.side < 0 ? -0.04 : 0.04);
             card.position.set(x, baseY, slot.z);
             card.rotation.y = bay.faceRot;
+            if (kind === 'plinth' && q.detail !== 'minimal') { const halo = new THREE.Mesh(haloGeo, haloMat); halo.position.z = -0.06; card.add(halo); }
             card.userData = { product: p, bay: bi, kind, baseY, baseRot: bay.faceRot, phase: Math.random() * 6 };
+            if (!reducedMotion) card.scale.setScalar(0.001);                       // hidden until the reveal
             group.add(card);
             const it = { mesh: card, product: p, bay: bi, kind, canvas, tex, mat, sold, photo: null, loading: false };
             items.push(it); byBay[bi].push(it);
@@ -145,6 +152,18 @@ export function createDisplays({ scene, store, departments, q, quality }) {
         for (const it of items) if (it.kind === 'plinth' && it.mesh.visible) { it.mesh.rotation.y = it.mesh.userData.baseRot + Math.sin(time * 0.5 + it.mesh.userData.phase) * 0.32; it.mesh.position.y = it.mesh.userData.baseY + Math.sin(time * 0.9 + it.mesh.userData.phase) * 0.02; }
     };
 
+    /** The displays appear one after another as the hall opens up (instantly with reduced motion). */
+    function reveal({ instant = false } = {}) {
+        if (instant || reducedMotion) { items.forEach((i) => i.mesh.scale.setScalar(1)); return; }
+        const order = items.slice().sort((a, b) => (a.bay - b.bay) || (a.kind === 'plinth' ? -1 : 1));
+        order.forEach((it, k) => gsap.to(it.mesh.scale, { x: 1, y: 1, z: 1, duration: 0.7, delay: Math.min(1.8, k * 0.03), ease: 'back.out(1.5)' }));
+    }
+    /** A small lift when a display is chosen. */
+    function pulse(mesh) {
+        if (reducedMotion) return;
+        gsap.fromTo(mesh.scale, { x: 1, y: 1 }, { x: 1.06, y: 1.06, duration: 0.22, yoyo: true, repeat: 1, ease: 'power2.out' });
+    }
+
     const pickables = () => items.map((i) => i.mesh);
     const find = (mesh) => items.find((i) => i.mesh === mesh);
     /** Where the camera should stand to look at a display. */
@@ -163,8 +182,9 @@ export function createDisplays({ scene, store, departments, q, quality }) {
         disposed = true; queue.length = 0;
         scene.remove(group);
         for (const it of items) { it.tex.dispose(); it.mat.dispose(); }
+        haloGeo.dispose(); haloMat.dispose(); haloTex.dispose();
         geoShelf.dispose(); geoPlinth.dispose(); frameShelf.dispose(); framePlinth.dispose(); frameMat.dispose(); soldTex.dispose(); soldMat.dispose();
     }
 
-    return { items, byBay, ensurePhotos, applyAvailability, update, pickables, find, focusPose, dispose, idsForBay: (b) => (byBay[b] || []).map((i) => i.product.id) };
+    return { items, byBay, ensurePhotos, applyAvailability, update, reveal, pulse, pickables, find, focusPose, dispose, idsForBay: (b) => (byBay[b] || []).map((i) => i.product.id) };
 }

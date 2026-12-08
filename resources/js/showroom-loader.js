@@ -35,7 +35,8 @@ if (root) {
     async function open() {
         if (opening || !cap.ok) return;
         opening = true; track('enter');
-        stage.classList.remove('hidden'); stage.removeAttribute('aria-hidden');
+        stage.style.opacity = '0'; stage.classList.remove('hidden'); stage.removeAttribute('aria-hidden');
+        requestAnimationFrame(() => { stage.style.transition = 'opacity .5s ease'; stage.style.opacity = '1'; });
         document.body.classList.add('overflow-hidden');
         loader.classList.remove('hidden'); err.classList.add('hidden'); setProgress(0.04, 'Loading the 3D engine');
         try {
@@ -47,7 +48,9 @@ if (root) {
             });
             if (['127.0.0.1', 'localhost'].includes(location.hostname)) window.__zaariShowroom = ctl;   // debugging handle, local development only
             tierEl && (tierEl.textContent = ctl.tier === 'high' ? 'High quality' : ctl.tier === 'balanced' ? 'Balanced' : 'Performance mode');
-            loader.classList.add('hidden');
+            // the loading screen fades away rather than cutting
+            loader.style.transition = 'opacity .6s ease'; loader.style.opacity = '0';
+            setTimeout(() => { loader.classList.add('hidden'); loader.style.opacity = ''; loader.style.transition = ''; }, 650);
             hud.classList.remove('hidden'); hud.classList.add('flex');
             if (!matchMedia('(prefers-reduced-motion: reduce)').matches) skipBtn.classList.remove('hidden');
             ctl.play();

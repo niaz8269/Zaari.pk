@@ -3,7 +3,7 @@
 @section('description', 'Step inside the ZAARI virtual flagship store: a 3D showroom of real, inspected pairs. Prefer the normal shop? It is one click away.')
 
 @section('content')
-<div id="sr-root" data-data-url="{{ route('virtual-store.data') }}" data-avail-url="{{ route('virtual-store.availability') }}" data-wordmark="{{ asset('brand/zaari-wordmark-gold.png') }}" data-has-stock="{{ count($departments) ? 1 : 0 }}" data-events-url="{{ route('virtual-store.events') }}" data-cart-add-url="{{ route('cart.add') }}" data-wishlist-url="{{ route('wishlist.toggle') }}" data-login-url="{{ route('login') }}">
+<div id="sr-root" data-data-url="{{ route('virtual-store.data') }}" data-avail-url="{{ route('virtual-store.availability') }}" data-wordmark="{{ asset('brand/zaari-wordmark-gold.png') }}" data-has-stock="{{ count($departments) ? 1 : 0 }}" data-audio="{{ config('showroom.audio') ? 1 : 0 }}" data-events-url="{{ route('virtual-store.events') }}" data-cart-add-url="{{ route('cart.add') }}" data-wishlist-url="{{ route('wishlist.toggle') }}" data-login-url="{{ route('login') }}">
 
     {{-- Landing: plain HTML, no 3D code is loaded until the visitor chooses to enter --}}
     <section class="relative overflow-hidden bg-ink text-ivory">
@@ -63,6 +63,14 @@
             <div class="pointer-events-auto flex items-center gap-2">
                 <span id="sr-tier" class="hidden text-[10px] uppercase tracking-[.2em] text-ivory/60 sm:inline"></span>
                 <a href="{{ route('shop') }}" class="hidden border border-ivory/40 bg-ink/50 px-3 py-2 text-[11px] uppercase tracking-[.16em] text-ivory backdrop-blur hover:bg-ivory hover:text-ink md:inline-block">Normal shop</a>
+                @if(config('showroom.audio'))
+                <label class="sr-only" for="sr-vol">Volume</label>
+                <input id="sr-vol" type="range" min="0" max="100" value="50" class="hidden h-1 w-16 cursor-pointer accent-[#C9A24A] sm:w-24">
+                <button type="button" id="sr-audio" class="flex h-9 w-9 items-center justify-center border border-ivory/40 bg-ink/50 text-ivory backdrop-blur hover:bg-ivory hover:text-ink" aria-pressed="false" aria-label="Turn sound on" title="Sound is off">
+                    <svg data-snd="off" viewBox="0 0 24 24" class="h-[18px] w-[18px] fill-none stroke-current" stroke-width="1.6" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zM17 9l4 6M21 9l-4 6"/></svg>
+                    <svg data-snd="on" viewBox="0 0 24 24" class="hidden h-[18px] w-[18px] fill-none stroke-current" stroke-width="1.6" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+                </button>
+                @endif
                 <a href="{{ route('wishlist') }}" class="hidden h-9 w-9 items-center justify-center border border-ivory/40 bg-ink/50 text-ivory backdrop-blur hover:bg-ivory hover:text-ink sm:flex" aria-label="Wishlist"><svg viewBox="0 0 24 24" class="h-[18px] w-[18px] fill-none stroke-current" stroke-width="1.6" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></a>
                 <a href="{{ auth()->check() ? route('account.dashboard') : route('login') }}" class="hidden h-9 w-9 items-center justify-center border border-ivory/40 bg-ink/50 text-ivory backdrop-blur hover:bg-ivory hover:text-ink sm:flex" aria-label="{{ auth()->check() ? 'My account' : 'Sign in' }}"><svg viewBox="0 0 24 24" class="h-[18px] w-[18px] fill-none stroke-current" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.4 7-5.4s6.2 1.8 7 5.4"/></svg></a>
                 <a href="{{ route('cart.index') }}" id="sr-bag" class="relative flex h-9 w-9 items-center justify-center border border-ivory/40 bg-ink/50 text-ivory backdrop-blur hover:bg-ivory hover:text-ink" aria-label="Shopping bag, {{ $cartCount ?? 0 }} item(s)"><svg viewBox="0 0 24 24" class="h-[18px] w-[18px] fill-none stroke-current" stroke-width="1.6" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8zM9 8V6a3 3 0 0 1 6 0v2"/></svg><span id="sr-bag-count" class="absolute -right-1.5 -top-1.5 min-w-[1.1rem] bg-gold-deep px-1 text-center text-[10px] leading-[1.1rem] text-white {{ ($cartCount ?? 0) ? '' : 'hidden' }}">{{ $cartCount ?? 0 }}</span></a>

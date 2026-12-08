@@ -10,6 +10,7 @@ return [
     'enabled' => (bool) env('SHOWROOM_ENABLED', true),
     'slots_per_department' => 13,          // 3 shelves x 4 places + the feature plinth
     'cache_seconds' => 60,
+    'audio' => (bool) env('SHOWROOM_AUDIO', true),   // offer the optional sound (always off until the visitor turns it on)
 
     'departments' => [
         ['key' => 'new-arrivals', 'title' => 'New Arrivals', 'tagline' => 'Just landed', 'accent' => '#C9A24A', 'link' => '/collections/new-arrivals', 'rule' => ['type' => 'newest', 'days' => 45]],

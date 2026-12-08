@@ -88,7 +88,7 @@ export function buildShowroom({ scene, q, departments, wordmark, envMap }) {
 
     /* ---------------- Interior shell ---------------- */
     const hallZ = FZ - HALL.d / 2;
-    const floor = add(root, new THREE.PlaneGeometry(HALL.w, HALL.d), std(q.envMap ? 0x424245 : 0x77777c, { map: T(floorTexture()), rough: 0.16, metal: 0.3, env: 0.7 }), 0, 0.004, hallZ); floor.rotation.x = -Math.PI / 2;
+    const floor = add(root, new THREE.PlaneGeometry(HALL.w, HALL.d), std(q.envMap ? 0x2f2f33 : 0x6a6a70, { map: T(floorTexture()), rough: 0.14, metal: 0.35, env: 0.65 }), 0, 0.004, hallZ); floor.rotation.x = -Math.PI / 2;
     const ceil = add(root, new THREE.PlaneGeometry(HALL.w, HALL.d), std(0x14120f, { rough: 0.9 }), 0, HALL.h, hallZ); ceil.rotation.x = Math.PI / 2;
     const wallMat = std(0xffffff, { map: T(plasterTexture(256, '#e9e2d2')), rough: 0.8, env: 0.4 });
     for (const sx of [-1, 1]) { const w = add(root, new THREE.PlaneGeometry(HALL.d, HALL.h), wallMat, sx * HALL.w / 2, HALL.h / 2, hallZ); w.rotation.y = sx < 0 ? Math.PI / 2 : -Math.PI / 2; }
@@ -204,8 +204,15 @@ export function buildShowroom({ scene, q, departments, wordmark, envMap }) {
     scene.fog = new THREE.FogExp2(0x0a0c10, 0.011);
 
     /* ---------------- Per-frame ---------------- */
-    const update = (time, dt) => {
-        for (const p of pulse) p.mat.opacity = p.base + Math.sin(time * p.speed * 2) * p.amp;
+    // Light level (0..1) drives the entrance: the sign and the hall "switch on". Afterwards the lights breathe very slightly.
+    const lvl = { v: 1 }; let baseI = null; const hemiBase = hemi.intensity;
+    const setLightLevel = (v) => {
+        lvl.v = v; baseI ||= lights.map((l) => l.intensity);
+        lights.forEach((l, i) => (l.intensity = baseI[i] * v)); hemi.intensity = hemiBase * (0.35 + 0.65 * v);
+    };
+    const update = (time, dt, calm = false) => {
+        for (const p of pulse) p.mat.opacity = (p.base + Math.sin(time * p.speed * 2) * p.amp) * lvl.v;
+        if (!calm && lvl.v >= 1 && q.lights !== 'minimal') { baseI ||= lights.map((l) => l.intensity); lights.forEach((l, i) => (l.intensity = baseI[i] * (1 + Math.sin(time * 0.3 + i * 1.7) * 0.03))); }
         for (const u of updaters) { u.t += dt; if (u.every === 0) u.run(time, dt); else if (u.t >= u.every) { u.t = 0; u.run(time, dt); } }
     };
 
@@ -215,5 +222,5 @@ export function buildShowroom({ scene, q, departments, wordmark, envMap }) {
         track.geo.forEach((g) => g.dispose()); track.mat.forEach((m) => m.dispose()); track.tex.forEach((t) => t.dispose());
     };
 
-    return { root, doors: { left: doorL, right: doorR, closedX: 1.06 }, bays, screen, update, dispose, hallZ };
+    return { root, doors: { left: doorL, right: doorR, closedX: 1.06 }, bays, screen, update, dispose, hallZ, fx: { signMat, setLightLevel } };
 }

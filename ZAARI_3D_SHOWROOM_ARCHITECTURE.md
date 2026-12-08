@@ -196,3 +196,20 @@ Attribution: a line added from the showroom carries `source = showroom` (cart li
 Analytics: `showroom_events` (anonymous: random per-tab visit id, event name, optional product id and department, quality tier, mobile/desktop; no names, emails, phones, user ids or IPs) via `POST /virtual-store/events` (batched, validated, throttled). Events: view, enter, section, select, view_product, add_to_cart, wishlist, checkout_click, exit. Mirrored to Google Analytics only if the site already loads it. Purchases from the showroom are the orders with `source = showroom`. Admin reporting on these arrives with the admin module (Stage 7).
 
 Not changed: checkout, order processing, authentication and stock logic. Tests: `Stage5ShoppingTest` (11 tests).
+
+## 17. Stage 6 status (built and tested): motion, lighting and optional sound
+
+Motion (purposeful, nothing loops for decoration except very quiet ambience):
+- **Entrance:** the building switches on. The ZAARI sign fades up first, the hall lights rise from dim to full while the camera approaches, a soft chime sounds as the doors open (only if sound is on). After the entrance the lights breathe by about 3 percent, barely perceptible.
+- **Displays:** product displays and plinth cards appear one after another as the hall opens, with a gentle overshoot; choosing a shoe gives that card a small lift before the camera eases in. A soft halo glows behind each feature display (not on the lowest quality). The plinth rings turn slowly and the feature display sways a little.
+- **Interface:** department card and product panel slide in; the loading screen and the stage fade rather than cut; adding to the bag bumps the bag icon.
+- **Dust:** about 70 slow motes drift through the light on High quality only.
+- **Reduced motion:** no entrance animation (lights simply on), displays appear instantly, no pulse, no dust, no ambient breathing, no bag bump, no tour.
+- **Lighting:** the floor is darker and glossier so the lit cards and brass read clearly.
+
+Sound (Web Audio, synthesised, no files):
+- **Off by default.** No audio context exists until the visitor presses the speaker button (verified: zero contexts before the click, one running afterwards, suspended again when turned off). The button is always visible in the showroom bar, shows its state, has a labelled volume slider once on, and `S` toggles it. The silent experience is complete and nothing depends on sound.
+- A remembered "on" never starts by itself: it waits for the first tap or key press. Sounds: quiet pad and room tone, entrance chime, soft travel swoosh, selection tick, bag confirmation. A compressor keeps everything gentle; audio is released when leaving the showroom.
+- Admin switch: `SHOWROOM_AUDIO=false` removes the controls entirely (Stage 7 puts this in the dashboard).
+
+Measured: showroom chunk about 182 KB gzip (budget 280 KB), loader 3.0 KB. Tests: `Stage6PolishTest`. Known: on a very narrow screen the department card still sits over the lower part of the plinth display; the compact mobile card is part of Stage 8.
