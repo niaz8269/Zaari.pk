@@ -52,7 +52,7 @@ return [
     'consent_contact_text' => 'ZAARI may contact me on WhatsApp about my enquiry, sizes and availability.',
     'consent_marketing_text' => 'Send me new arrivals and special offers on WhatsApp. I can opt out at any time.',
 
-    'popup' => ['delay_ms' => 3000, 'dismiss_days' => 7, 'min_fill_seconds' => 4],
+    'popup' => ['delay_ms' => 4000, 'dismiss_days' => 7, 'min_fill_seconds' => 4],
 
     // How product categories (matched by words in the category name/slug) and pair shoe types map onto the lead categories.
     'category_keywords' => [
