@@ -47,6 +47,14 @@
 @utility label {
     @apply mb-1.5 block text-xs font-medium uppercase tracking-wider text-mute;
 }
+/* Virtual store controls */
+@utility sr-btn {
+    @apply inline-flex h-12 min-w-12 items-center justify-center gap-2 border border-ivory/35 bg-ink/70 text-[11px] uppercase tracking-[.16em] text-ivory backdrop-blur transition hover:bg-ivory hover:text-ink focus-visible:outline-gold aria-pressed:bg-gold-deep aria-pressed:border-gold;
+}
+.sr-card-in { animation: sr-card-in .55s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes sr-card-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .sr-card-in { animation: none; } }
+#sr-guide kbd { display: inline-block; min-width: 1.6em; padding: 0 .35em; border: 1px solid rgb(243 238 225 / .35); border-bottom-width: 2px; font: 600 11px/1.7 Inter, sans-serif; text-align: center; color: #f3eee1; }
 .lp-card .field { transition: border-color .2s, box-shadow .2s; }
 .lp-card .field:focus { border-color: var(--color-gold-deep); box-shadow: 0 0 0 3px rgb(169 130 53 / .16); }
 .lp-tick circle { stroke-dasharray: 152; stroke-dashoffset: 152; animation: lp-draw .6s ease-out .1s forwards; }

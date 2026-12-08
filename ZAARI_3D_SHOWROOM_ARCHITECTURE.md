@@ -170,3 +170,11 @@ Measured here (desktop Chromium, Intel Iris Xe, 1280x720):
 - Tests: `tests/Feature/Showroom/Stage2VirtualStoreTest.php` (landing content, nothing 3D on other pages, off switch, teaser, assets, bundle budgets).
 
 Not yet built (later stages): navigation and tour (Stage 3), real products and live availability (Stage 4), cart/wishlist inside the showroom (Stage 5), audio and final polish (Stage 6), admin module and GLB uploads (Stage 7), manual quality switcher and mobile-specific simplification (Stage 8). Not tested on physical iOS, Safari, Edge or Android hardware; the Performance tier is dark outdoors by design and will be tuned in Stage 8.
+
+## 14. Stage 3 status (built and tested)
+
+Built: waypoint navigation (the hall plus ten department vantage points) with eased glides whose duration grows with distance and is capped, drag-to-look with hard limits (yaw about 57 degrees, pitch about 23 degrees, damped, no roll), optional cinematic tour that stops the instant the visitor drags, taps, presses a key or opens the guide, glowing ring hotspots over each department display (tap or click to travel, hover label on desktop), department section card (number, name, tagline, link to the ordinary page), department menu with a clickable floor plan, first-visit navigation guide (reopen with the `?` button or key), screen-reader announcements on arrival, large touch controls (Previous, Departments, Next, Tour, Guide), keyboard control (arrows, Home, End, T, M, H or ?, Esc closes guide then menu then exits), reduced-motion path (instant moves, no tour), nothing moves while the entrance is still playing.
+
+Checked in the browser (desktop and 390 px phone width): guide, arrival at departments with card and announcement, menu and floor plan, tour stepping through departments and stopping on drag, drag-to-look, hotspot hover label and tap travel, mobile layout. Tests: `tests/Feature/Showroom/Stage3NavigationTest.php`.
+
+Known behaviour: from the hall vantage the department rings sit outside the view, so the hall is navigated with the arrows, the menu, the floor plan, the tour, or by dragging to look to either side where the rings come into view. The Stage 4 product displays make the rings more prominent. Showroom chunk is now about 173 KB gzip (budget 280 KB).

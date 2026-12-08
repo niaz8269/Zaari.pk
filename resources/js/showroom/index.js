@@ -4,12 +4,14 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { QUALITY } from './capability.js';
 import { skyTexture } from './textures.js';
 import { buildShowroom, HALL } from './scene/building.js';
+import { createNavigator } from './navigation.js';
+import { bindUi } from './ui.js';
 
 /**
  * Starts the virtual store inside `mount`. Loaded lazily: this file (and three + gsap) is only fetched when a visitor presses "Enter Showroom".
- * Returns a controller: { dispose, skipIntro, onReady, tier }.
+ * Returns a controller: { play, skipIntro, dispose, tier, nav, ... }.
  */
-export async function startShowroom({ mount, departments, tier = 'balanced', reducedMotion = false, wordmarkUrl, onProgress = () => {}, onError = () => {}, onEntered = () => {} }) {
+export async function startShowroom({ root, mount, departments, tier = 'balanced', reducedMotion = false, coarse = false, wordmarkUrl, onProgress = () => {}, onError = () => {}, onEntered = () => {} }) {
     const q = QUALITY[tier] || QUALITY.balanced;
     onProgress(0.08, 'Preparing the showroom');
 
@@ -43,11 +45,11 @@ export async function startShowroom({ mount, departments, tier = 'balanced', red
     const store = buildShowroom({ scene, q, departments, wordmark, envMap: env });
     onProgress(0.9, 'Opening the doors');
 
-    /* ---------------- Camera rig ---------------- */
-    const rig = { pos: new THREE.Vector3(0, 1.65, 28), look: new THREE.Vector3(0, 3.6, HALL.front), fov: camera.fov };
-    const look = { x: 0, y: 0 };                  // pointer parallax, only inside the hall
-    let parallax = false;
+    /* ---------------- Camera rig and navigation ---------------- */
+    const rig = { pos: new THREE.Vector3(0, 1.65, 28), look: new THREE.Vector3(0, 3.6, HALL.front) };
     const target = new THREE.Vector3();
+    const nav = createNavigator({ scene, camera, mount, rig, store, departments, reducedMotion, coarse });
+    const ui = bindUi({ root, nav, departments, reducedMotion, coarse });
 
     const resize = () => {
         const w = mount.clientWidth || window.innerWidth, h = mount.clientHeight || window.innerHeight;
@@ -56,30 +58,19 @@ export async function startShowroom({ mount, departments, tier = 'balanced', red
     };
     const ro = new ResizeObserver(resize); ro.observe(mount); resize();
 
-    const onPointer = (e) => {
-        if (!parallax || e.pointerType === 'touch') return;
-        const r = mount.getBoundingClientRect();
-        look.tx = ((e.clientX - r.left) / r.width - 0.5) * 2; look.ty = ((e.clientY - r.top) / r.height - 0.5) * 2;
-    };
-    mount.addEventListener('pointermove', onPointer);
-    look.tx = 0; look.ty = 0;
-
     /* ---------------- Render loop ---------------- */
-    const clock = new THREE.Clock(); let time = 0, last = 0, running = true, rafId = 0;
+    const clock = new THREE.Clock(); let time = 0, last = 0, running = true;
     const frame = () => {
         const dt = Math.min(clock.getDelta(), 0.1); time += dt;
         if (q.fpsCap && (performance.now() - last) < 1000 / q.fpsCap - 2) return;
         last = performance.now();
-        store.update(time, dt);
-        look.x += (look.tx - look.x) * Math.min(1, dt * 3); look.y += (look.ty - look.y) * Math.min(1, dt * 3);
+        store.update(time, dt); nav.update(time);
         camera.position.copy(rig.pos);
-        target.copy(rig.look);
-        if (parallax) { target.x += look.x * 1.3; target.y -= look.y * 0.55; }
-        camera.lookAt(target);
+        camera.lookAt(nav.active ? nav.lookTarget(target, dt) : rig.look);
         renderer.render(scene, camera);
     };
     renderer.setAnimationLoop(frame);
-    const onVis = () => { if (document.hidden) { renderer.setAnimationLoop(null); running = false; } else if (!running) { clock.getDelta(); renderer.setAnimationLoop(frame); running = true; } };
+    const onVis = () => { if (document.hidden) { renderer.setAnimationLoop(null); running = false; nav.stopTour(); } else if (!running) { clock.getDelta(); renderer.setAnimationLoop(frame); running = true; } };
     document.addEventListener('visibilitychange', onVis);
 
     const lost = (e) => { e.preventDefault(); onError('The 3D view was interrupted by the device. You can reopen it or continue shopping normally.'); };
@@ -91,9 +82,9 @@ export async function startShowroom({ mount, departments, tier = 'balanced', red
     const applyDoors = () => { doors.left.position.x = -doors.closedX - open.v * 2.1; doors.right.position.x = doors.closedX + open.v * 2.1; };
     applyDoors();
 
-    const final = { pos: new THREE.Vector3(0, 1.68, 4.2), look: new THREE.Vector3(0, 2.4, -6) };
-    let tl = null;
-    const enterHall = () => { parallax = true; onEntered(); };
+    const final = nav.waypoints[0];
+    let tl = null, entered = false;
+    const enterHall = () => { if (entered) return; entered = true; nav.activate(); ui.entered(); onEntered(); };
 
     const play = () => {
         if (reducedMotion) {
@@ -105,8 +96,8 @@ export async function startShowroom({ mount, departments, tier = 'balanced', red
           .to(open, { v: 1, duration: 1.8, ease: 'power2.inOut', onUpdate: applyDoors }, 3.0)
           .to(rig.pos, { z: 9.6, duration: 2.6, ease: 'power2.in' }, 4.0)
           .to(rig.look, { x: 0, y: 2.5, z: -4, duration: 2.6 }, 4.0)
-          .to(rig.pos, { z: final.pos.z, y: final.pos.y, duration: 3.0, ease: 'power3.out' }, 6.5)
-          .to(rig.look, { y: final.look.y, z: final.look.z, duration: 3.0, ease: 'power3.out' }, 6.5);
+          .to(rig.pos, { x: final.pos.x, z: final.pos.z, y: final.pos.y, duration: 3.0, ease: 'power3.out' }, 6.5)
+          .to(rig.look, { x: final.look.x, y: final.look.y, z: final.look.z, duration: 3.0, ease: 'power3.out' }, 6.5);
     };
     // establishing shot first, so the first frame is already beautiful
     rig.pos.set(0, 1.65, 28); rig.look.set(0, 3.6, HALL.front);
@@ -121,10 +112,9 @@ export async function startShowroom({ mount, departments, tier = 'balanced', red
         if (tl) tl.kill();
         renderer.setAnimationLoop(null);
         document.removeEventListener('visibilitychange', onVis);
-        mount.removeEventListener('pointermove', onPointer);
         renderer.domElement.removeEventListener('webglcontextlost', lost);
         ro.disconnect();
-        store.dispose();
+        ui.dispose(); nav.dispose(); store.dispose();
         if (env) env.dispose(); if (pmrem) pmrem.dispose();
         if (scene.background && scene.background.dispose) scene.background.dispose();
         renderer.dispose();
@@ -145,5 +135,5 @@ export async function startShowroom({ mount, departments, tier = 'balanced', red
         return { msPerFrame: Math.round(ms * 100) / 100, fpsPotential: Math.round(1000 / ms) };
     };
 
-    return { play, skipIntro, dispose, tier, bays: store.bays, camera, rig, stats, bench };
+    return { play, skipIntro, dispose, tier, bays: store.bays, camera, rig, stats, bench, nav };
 }

@@ -153,7 +153,7 @@ export function buildShowroom({ scene, q, departments, wordmark, envMap }) {
         const slots = [];
         for (let s = 0; s < 3; s++) for (let c = 0; c < 4; c++) slots.push({ kind: 'shelf', x: wallX - side * 0.32, y: 0.88 + s * 0.8, z: z - 1.0 + c * 0.66, facing: side < 0 ? 1 : -1 });
         slots.push({ kind: 'plinth', x: px, y: 0.27, z, facing: side < 0 ? 1 : -1 });
-        bays.push({ index: i, key: d.key, title: d.title, side, z, wallX, plinthX: px, accent: d.accent || '#C9A24A', slots, viewPos: new THREE.Vector3(wallX - side * 6.2, 1.65, z), lookAt: new THREE.Vector3(wallX - side * 0.5, 1.7, z) });
+        bays.push({ index: i, key: d.key, title: d.title, side, z, wallX, plinthX: px, accent: d.accent || '#C9A24A', slots, viewPos: new THREE.Vector3(wallX - side * 7.2, 1.65, z), plinthTop: new THREE.Vector3(px, 1.3, z), lookAt: new THREE.Vector3(wallX - side * 0.5, 1.45, z) });
     });
     shelves.instanceMatrix.needsUpdate = true; leds.instanceMatrix.needsUpdate = true; root.add(shelves); root.add(leds);
 

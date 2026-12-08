@@ -60,6 +60,46 @@
         </div>
 
         <button type="button" id="sr-skip" class="absolute bottom-5 right-5 hidden border border-ivory/50 bg-ink/60 px-4 py-2 text-[11px] uppercase tracking-[.16em] text-ivory backdrop-blur hover:bg-ivory hover:text-ink">Skip intro</button>
+
+        {{-- Announcements for screen readers, and the hover label for rings --}}
+        <div id="sr-live" class="sr-only" role="status" aria-live="polite"></div>
+        <div id="sr-tip" class="pointer-events-none fixed z-[95] hidden border border-gold/50 bg-ink/90 px-2.5 py-1 text-[11px] uppercase tracking-[.14em] text-ivory"></div>
+
+        {{-- Section card: what you are looking at, with a link to the ordinary page --}}
+        <aside id="sr-card" class="pointer-events-none absolute bottom-[5.25rem] left-3 hidden max-w-[17.5rem] border-l-2 border-gold bg-ink/75 p-4 text-ivory backdrop-blur-sm transition-opacity duration-300 sm:bottom-24 sm:left-6 sm:max-w-xs" aria-label="Current department">
+            <p id="sr-card-count" class="text-[10px] uppercase tracking-[.22em] text-gold"></p>
+            <h2 id="sr-card-title" class="mt-1 text-3xl leading-none"></h2>
+            <p id="sr-card-tag" class="mt-2 text-xs leading-5 text-ivory/75"></p>
+            <a id="sr-card-link" href="#" class="pointer-events-auto mt-3 hidden items-center gap-2 text-[11px] uppercase tracking-[.16em] text-gold hover:text-ivory"><span></span><svg viewBox="0 0 20 20" class="h-3.5 w-3.5 fill-none stroke-current" stroke-width="1.6" aria-hidden="true"><path d="M4 10h12m-4-4 4 4-4 4"/></svg></a>
+        </aside>
+
+        {{-- Department menu with floor plan --}}
+        <div id="sr-menu" class="absolute bottom-[4.75rem] left-1/2 z-10 hidden max-h-[70vh] w-[min(22rem,calc(100vw-1.5rem))] -translate-x-1/2 overflow-y-auto border border-ivory/20 bg-ink/95 text-ivory shadow-2xl backdrop-blur sm:bottom-20" role="dialog" aria-label="Departments">
+            <div class="flex items-center justify-between border-b border-ivory/10 px-4 py-3"><h2 class="text-xl">Departments</h2><button type="button" id="sr-menu-close" class="p-2 text-ivory/70 hover:text-ivory" aria-label="Close departments"><svg viewBox="0 0 24 24" class="h-5 w-5 fill-none stroke-current" stroke-width="1.6"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+            <svg id="sr-map" class="mx-auto my-3 w-[16rem] max-w-full" role="img" aria-label="Floor plan of the showroom"></svg>
+            <ul id="sr-menu-list"></ul>
+        </div>
+
+        {{-- Controls: large touch targets --}}
+        <nav id="sr-nav" class="absolute inset-x-0 bottom-0 hidden items-center justify-center gap-2 p-3" style="padding-bottom: max(.75rem, env(safe-area-inset-bottom))" aria-label="Showroom controls">
+            <button type="button" data-nav="prev" class="sr-btn" aria-label="Previous department"><svg viewBox="0 0 20 20" class="h-5 w-5 fill-none stroke-current" stroke-width="1.7" aria-hidden="true"><path d="M12 4 6 10l6 6"/></svg></button>
+            <button type="button" data-nav="menu" class="sr-btn !w-auto px-4" aria-expanded="false" aria-haspopup="dialog"><svg viewBox="0 0 20 20" class="h-4 w-4 fill-none stroke-current" stroke-width="1.6" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg><span>Departments</span></button>
+            <button type="button" data-nav="next" class="sr-btn" aria-label="Next department"><svg viewBox="0 0 20 20" class="h-5 w-5 fill-none stroke-current" stroke-width="1.7" aria-hidden="true"><path d="m8 4 6 6-6 6"/></svg></button>
+            <button type="button" data-nav="tour" class="sr-btn !w-auto px-4" aria-pressed="false"><svg viewBox="0 0 20 20" class="h-4 w-4 fill-current" aria-hidden="true"><path d="M6 4l10 6-10 6z"/></svg><span data-label>Tour</span></button>
+            <button type="button" data-nav="guide" class="sr-btn" aria-label="How to explore"><span class="text-base leading-none">?</span></button>
+        </nav>
+
+        {{-- First-visit guide (also reopened with ?) --}}
+        <div id="sr-guide" class="absolute inset-0 z-20 hidden bg-ink/75 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="sr-guide-title">
+            <div class="flex h-full items-center justify-center p-4">
+                <div class="w-full max-w-md border border-gold/40 bg-ink p-6 text-ivory shadow-2xl">
+                    <p class="eyebrow !text-gold">Navigation guide</p>
+                    <h2 id="sr-guide-title" class="mt-2 text-3xl">How to explore</h2>
+                    <ul id="sr-guide-text" class="mt-4 space-y-2.5 text-sm leading-6 text-ivory/85"></ul>
+                    <button type="button" id="sr-guide-close" class="btn-gold mt-6 w-full">Got it</button>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 @endsection

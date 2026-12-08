@@ -39,7 +39,7 @@ if (root) {
         try {
             const mod = await import('./showroom/index.js');
             ctl = await mod.startShowroom({
-                mount, departments, tier: cap.tier, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches, wordmarkUrl: root.dataset.wordmark,
+                root, mount, departments, tier: cap.tier, coarse: !!cap.coarse, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches, wordmarkUrl: root.dataset.wordmark,
                 onProgress: setProgress, onError: showError,
                 onEntered: () => { skipBtn.classList.add('hidden'); hud.classList.remove('hidden'); hud.classList.add('flex'); },
             });
