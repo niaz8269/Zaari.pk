@@ -7,6 +7,8 @@ use App\Http\Controllers\Admin\MiscController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\PurchaseController;
+use App\Http\Controllers\Admin\ReceivingController;
+use App\Http\Controllers\Admin\SortingController;
 use App\Http\Controllers\Admin\ResourceController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\ReturnController;
@@ -52,6 +54,17 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'staff'])->group(fun
         Route::post('purchases/{purchase}/bales', [PurchaseController::class, 'storeBale'])->name('purchases.bales.store');
         Route::put('purchases/{purchase}/bales/{bale}', [PurchaseController::class, 'updateBale'])->name('purchases.bales.update');
         Route::delete('purchases/{purchase}/bales/{bale}', [PurchaseController::class, 'destroyBale'])->name('purchases.bales.destroy');
+    });
+
+    // Floor work (quantities and statuses, no money): receiving, sorting, inspection
+    Route::middleware('staff:sorting')->group(function () {
+        Route::get('receiving', [ReceivingController::class, 'index'])->name('receiving.index');
+        Route::get('receiving/{purchase}', [ReceivingController::class, 'show'])->name('receiving.show');
+        Route::post('receiving/{purchase}', [ReceivingController::class, 'store'])->name('receiving.store');
+        Route::post('receiving/{purchase}/bales/{bale}/pairs', [ReceivingController::class, 'register'])->name('receiving.register');
+        Route::get('sorting', [SortingController::class, 'sorting'])->name('sorting.index');
+        Route::get('inspection', [SortingController::class, 'inspection'])->name('inspection.index');
+        Route::post('pairs/bulk-status', [SortingController::class, 'bulk'])->name('pairs.bulk');
     });
 
     Route::middleware('staff:inventory')->group(function () {

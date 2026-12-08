@@ -22,6 +22,15 @@ return [
         'currencies' => ['PKR' => 'Pakistani rupee', 'USD' => 'US dollar', 'GBP' => 'British pound', 'EUR' => 'Euro', 'AED' => 'UAE dirham', 'SAR' => 'Saudi riyal', 'CNY' => 'Chinese yuan'],
         'purchase_statuses' => ['ordered' => 'Ordered', 'in_transit' => 'In transit', 'received' => 'Received', 'closed' => 'Closed', 'cancelled' => 'Cancelled'],
         'payment_statuses' => ['unpaid' => 'Unpaid', 'partial' => 'Part paid', 'paid' => 'Paid'],
+        // label, and a colour family used for the badge
+        'pair_statuses' => [
+            'received' => ['Received', 'slate'], 'awaiting_sorting' => ['Awaiting sorting', 'slate'], 'awaiting_inspection' => ['Awaiting inspection', 'amber'],
+            'sellable' => ['Sellable', 'green'], 'requires_cleaning' => ['Requires cleaning', 'amber'], 'requires_repair' => ['Requires repair', 'amber'],
+            'unsellable' => ['Unsellable', 'red'], 'rejected' => ['Rejected', 'red'],
+            'listed' => ['Listed for sale', 'blue'], 'reserved' => ['Reserved', 'blue'], 'sold' => ['Sold', 'ink'],
+        ],
+        'grades' => ['A' => 'A: like new', 'B' => 'B: good', 'C' => 'C: fair', 'D' => 'D: worn'],
+        'shoe_types' => ['sneaker' => 'Sneaker', 'loafer' => 'Loafer', 'formal' => 'Formal shoe', 'boot' => 'Boot', 'sandal' => 'Sandal / chappal', 'heel' => 'Heel', 'flat' => 'Flat', 'sports' => 'Sports / running', 'other' => 'Other'],
         'document_types' => ['invoice' => 'Supplier invoice', 'customs' => 'Customs / import', 'payment_proof' => 'Payment proof', 'packing_list' => 'Packing list', 'other' => 'Other'],
     ],
 

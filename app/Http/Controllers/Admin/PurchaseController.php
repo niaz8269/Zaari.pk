@@ -165,7 +165,7 @@ class PurchaseController extends Controller
     public function destroyBale(Purchase $purchase, Bale $bale)
     {
         abort_unless($bale->purchase_id === $purchase->id, 404);
-        abort_if($bale->pairs_received !== null, 422, 'A bale that has been received cannot be deleted.');
+        abort_if($bale->pairs_received !== null || $bale->pairs()->exists(), 422, 'A bale that has been received cannot be deleted.');
         $bale->delete();
         $purchase->update(['bales_expected' => $purchase->bales()->count()]);
         Admin::log('bale_deleted', $purchase, $bale->code);

@@ -24,6 +24,7 @@ class Purchase extends Model
 
     public function supplier() { return $this->belongsTo(Supplier::class); }
     public function bales() { return $this->hasMany(Bale::class)->orderBy('code'); }
+    public function pairs() { return $this->hasMany(Pair::class); }
     public function documents() { return $this->hasMany(PurchaseDocument::class)->latest(); }
     public function creator() { return $this->belongsTo(User::class, 'created_by'); }
 

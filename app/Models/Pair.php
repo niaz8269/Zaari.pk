@@ -1,0 +1,39 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+/** One physical pair of shoes: its own SKU, record, photos, costs and status, traceable to the lot it came from. */
+class Pair extends Model
+{
+    protected $guarded = [];
+
+    protected $casts = [
+        'estimated_value' => 'decimal:2',
+        'allocated_cost' => 'decimal:2',
+        'processing_cost' => 'decimal:2',
+        'cost_basis' => 'decimal:2',
+        'cost_locked_at' => 'datetime',
+        'reserved_until' => 'datetime',
+        'listed_at' => 'datetime',
+        'sold_at' => 'datetime',
+        'inspected_at' => 'datetime',
+    ];
+
+    public function purchase() { return $this->belongsTo(Purchase::class); }
+    public function bale() { return $this->belongsTo(Bale::class); }
+    public function histories() { return $this->hasMany(PairStatusHistory::class)->latest('id'); }
+    public function product() { return $this->belongsTo(Product::class); }
+    public function variant() { return $this->belongsTo(ProductVariant::class, 'product_variant_id'); }
+    public function inspector() { return $this->belongsTo(User::class, 'inspected_by'); }
+
+    /** "Nike Air Max 90", or "Unbranded sneaker" when brand and model are unknown. */
+    public function getDisplayNameAttribute(): string
+    {
+        $name = trim(($this->brand ?: '').' '.($this->model ?: ''));
+        if ($name !== '') return $name;
+
+        return 'Unbranded '.($this->shoe_type ?: 'shoe');
+    }
+}

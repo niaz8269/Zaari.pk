@@ -11,6 +11,7 @@ class Bale extends Model
     protected $casts = ['received_at' => 'date', 'weight_kg' => 'decimal:2'];
 
     public function purchase() { return $this->belongsTo(Purchase::class); }
+    public function pairs() { return $this->hasMany(Pair::class); }
 
     /** received minus expected; null until the bale has been counted. */
     public function getDiscrepancyAttribute(): ?int
