@@ -159,15 +159,25 @@ class ResourceController extends Controller
                     break;
                 default:
                     $out[$name] = ($val === '' ? null : $val);
+                    if ($name === 'content' && is_string($out[$name])) $out[$name] = \App\Support\Html::clean($out[$name]); // staff HTML is stored sanitised
             }
             if ($name === 'slug' || (($cfg['slug_from'] ?? null) && $name === $cfg['slug_from'])) {
                 // handled below
             }
         }
-        if (array_key_exists('slug', $cfg['fields'])) {
-            if (empty($out['slug']) && ! empty($cfg['slug_from'])) {
-                $out['slug'] = Str::slug($out[$cfg['slug_from']] ?? '');
+        if (array_key_exists('slug', $cfg['fields']) && empty($out['slug'])) {
+            // "auto if empty": build it from the name/title, and make it unique (per option type for option values)
+            $src = $cfg['slug_from'] ?? collect(['name', 'title', 'value', 'question'])->first(fn ($k) => ! empty($out[$k]));
+            $base = Str::slug((string) ($out[$src] ?? '')) ?: 'item-'.Str::lower(Str::random(6));
+            $slug = $base;
+            for ($i = 2; $cfg['model']::query()
+                ->where('slug', $slug)
+                ->when(isset($out['option_type_id']), fn ($q) => $q->where('option_type_id', $out['option_type_id']))
+                ->when($row, fn ($q) => $q->whereKeyNot($row->getKey()))
+                ->exists(); $i++) {
+                $slug = $base.'-'.$i;
             }
+            $out['slug'] = $slug;
         }
         if (array_key_exists('code', $cfg['fields']) && ! empty($cfg['fields']['code']['upper']) && ! empty($out['code'])) {
             $out['code'] = strtoupper($out['code']);

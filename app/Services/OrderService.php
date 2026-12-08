@@ -2,8 +2,6 @@
 
 namespace App\Services;
 
-use App\Mail\OrderPlacedMail;
-use App\Mail\OrderStatusMail;
 use App\Models\Address;
 use App\Models\AdminActivityLog;
 use App\Models\Coupon;
@@ -15,7 +13,6 @@ use App\Models\ProductVariant;
 use App\Models\Setting;
 use App\Support\Admin;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
 class OrderService
@@ -127,7 +124,7 @@ class OrderService
         $this->carts->clear();
         Admin::log('order_placed', $order, $order->number);
         try {
-            if ($order->email) Mail::to($order->email)->queue(new OrderPlacedMail($order->fresh('items')));
+            \App\Events\OrderPlaced::dispatch($order);
             if (! empty($data['save_address']) && $userId) $this->saveAddress($data, $userId);
             if (! empty($data['marketing_consent'])) {
                 if ($userId) \App\Models\User::whereKey($userId)->update(['marketing_consent' => true]);
@@ -193,21 +190,15 @@ class OrderService
     {
         if ($order->status === $status) return $order;
 
+        $from = $order->status;
         $changed = $this->applyStatus($order, $status, $userId, $note);
-        $this->notifyStatus($changed);
+        try {
+            \App\Events\OrderStatusChanged::dispatch($changed, $from, $changed->status);
+        } catch (\Throwable $e) {
+            report($e); // a failing listener must never undo or block the status change
+        }
 
         return $changed;
-    }
-
-    /** Customers get an email when the order ships, is delivered or is cancelled. Failures never block the status change. */
-    protected function notifyStatus(Order $order): void
-    {
-        if (! $order->email || ! in_array($order->status, ['shipped', 'delivered', 'cancelled'], true)) return;
-        try {
-            Mail::to($order->email)->queue(new OrderStatusMail($order));
-        } catch (\Throwable $e) {
-            report($e);
-        }
     }
 
     /**

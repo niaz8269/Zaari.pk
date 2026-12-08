@@ -45,7 +45,7 @@ Route::get('/track/{token}', [CheckoutController::class, 'track'])->name('order.
 // ---------- Auth ----------
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:8,1,login');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
     Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:6,1,register');
     Route::get('/forgot-password', [AuthController::class, 'showForgot'])->name('password.request');

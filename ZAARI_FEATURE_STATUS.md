@@ -5,6 +5,8 @@ Rule used throughout: a feature is marked **Verified** only after it was exercis
 
 **Where this has been run:** local development site and automated tests (42 tests). **Deployed to zaari.pk on 2026-12-08** (commit `253c45e`): live smoke test passed (all public pages 200, typo search works, login no longer blocked after 14 cart actions, HTTP redirects to HTTPS, both migrations applied). The email, checkout and admin flows were exercised locally only; place one real COD order after loading your real catalogue.
 
+> **Correction (Phase 5):** this file originally listed the generic admin screens (categories, coupons, banners, pages, FAQs and so on) as working. They had only been loaded, never saved, and every save returned HTTP 500. They were fixed in Phase 5 and are now covered by `AdminResourcesTest`. See `ZAARI_TESTING_REPORT.md` section 4.
+
 ## 1. Result summary
 
 | Check | Result |
@@ -90,7 +92,7 @@ Product, variant, stock and SKU management with bulk edit and CSV; inventory mov
 5. **Search is database matching, not a search engine.** Typo correction works on words the shop already uses; it will not understand synonyms.
 6. **Email address change** is not self-service (needs support), by design, to avoid unverified changes.
 7. **Return-window and policy text** in seeded pages ("7 days", "2–6 working days") is literal text; editing the setting does not rewrite those pages.
-8. **No Content-Security-Policy header** (Alpine needs `unsafe-eval`); HSTS must be enabled on the host.
+8. **No Content-Security-Policy header** (Alpine needs `unsafe-eval`). HSTS is already sent by the application on HTTPS; an earlier version of this line wrongly said it must be enabled on the host.
 9. **Not tested:** real phones and other browsers, screen readers, load at scale, a real payment or courier, the live mail inbox for status emails, the OS reduced-motion setting.
 10. Local database holds many test orders from this and earlier testing.
 
@@ -101,7 +103,7 @@ Product, variant, stock and SKU management with bulk edit and CSV; inventory mov
 **Before real customers:**
 1. Replace the demo products and photos; set real phone, WhatsApp and bank details in Settings.
 2. Place one real COD order and confirm the confirmation email arrives; then ship it in admin and confirm the status email arrives.
-3. Enable HSTS at the host and consider a daily database backup (20i offers one).
+3. Consider a daily database backup (20i offers one). HSTS is already sent by the application.
 4. Review the seeded policy pages (returns, shipping, privacy, terms) with someone who can approve the wording.
 5. Decide whether queued mail should stay synchronous (current live setting) or move to a worker; synchronous is simpler but slows checkout slightly if the mail server is slow.
 

@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\MenuItem;
 use App\Services\CartService;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Cache;
@@ -25,12 +26,24 @@ class AppServiceProvider extends ServiceProvider
     {
         Paginator::defaultView('partials.pagination');
 
+        // Catch N+1 queries early: outside production, lazy loading is logged (never thrown, never active on the live site).
+        if (! $this->app->isProduction()) {
+            Model::preventLazyLoading();
+            Model::handleLazyLoadingViolationUsing(function ($model, string $relation) {
+                logger()->warning('Lazy loading: '.get_class($model).'::'.$relation.' ('.(request()?->path() ?? 'cli').')');
+            });
+        }
+
         // Behind a CDN/proxy the request may look like plain HTTP; always generate https links in production.
         if (str_starts_with((string) config('app.url'), 'https://')) {
             \Illuminate\Support\Facades\URL::forceScheme('https');
         }
 
-        RateLimiter::for('login', fn (Request $r) => Limit::perMinute(8)->by($r->ip().'|'.$r->input('email')));
+        // Guessing one account is stopped per IP+email; many accounts from one IP is stopped by the second limit.
+        RateLimiter::for('login', fn (Request $r) => [
+            Limit::perMinute(5)->by('login-acct|'.$r->ip().'|'.strtolower((string) $r->input('email'))),
+            Limit::perMinute(20)->by('login-ip|'.$r->ip()),
+        ]);
         RateLimiter::for('forms', fn (Request $r) => Limit::perMinute(20)->by($r->ip()));
 
         View::composer('layouts.app', function ($view) {

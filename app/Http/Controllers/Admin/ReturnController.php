@@ -4,10 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\ReturnRequest;
-use App\Services\InventoryService;
+use App\Services\ReturnService;
 use App\Support\Admin;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 class ReturnController extends Controller
@@ -36,7 +35,7 @@ class ReturnController extends Controller
         return Storage::disk('local')->response($path);
     }
 
-    public function update(Request $request, ReturnRequest $return, InventoryService $inventory)
+    public function update(Request $request, ReturnRequest $return, ReturnService $returns)
     {
         $data = $request->validate([
             'status' => 'required|in:requested,approved,rejected,received,completed',
@@ -45,30 +44,7 @@ class ReturnController extends Controller
             'restock' => 'nullable|boolean',
         ]);
 
-        foreach ((array) $request->input('exchange', []) as $itemId => $variantId) {
-            $return->items()->where('id', $itemId)->update(['exchange_variant_id' => $variantId ?: null]);
-        }
-
-        DB::transaction(function () use ($return, $data, $inventory, $request) {
-            $return->refresh();
-            $completing = $data['status'] === 'completed' && $return->status !== 'completed';
-            if ($completing) {
-                foreach ($return->items()->with('orderItem')->get() as $it) {
-                    // returned goods go back on the shelf if they are resellable
-                    if ($request->boolean('restock', true) && $it->orderItem->product_variant_id) {
-                        $inventory->adjust($it->orderItem->product_variant_id, $it->quantity, 'return_restock', $return->number, auth()->id(), 'Return/exchange restock');
-                    }
-                    // exchange: send out the replacement size
-                    if ($return->type === 'exchange' && $it->exchange_variant_id) {
-                        $inventory->adjust($it->exchange_variant_id, -$it->quantity, 'sale', $return->number, auth()->id(), 'Exchange replacement');
-                    }
-                }
-                if ($return->type === 'return' && ! empty($data['refund_amount'])) {
-                    $return->order->update(['payment_status' => 'refunded']);
-                }
-            }
-            $return->update(['status' => $data['status'], 'admin_note' => $data['admin_note'] ?? null, 'refund_amount' => $data['refund_amount'] ?? $return->refund_amount]);
-        });
+        $returns->update($return, $data, (array) $request->input('exchange', []), $request->boolean('restock', true), auth()->id());
         Admin::log('return_'.$data['status'], $return, $return->number);
 
         return back()->with('status', 'Request updated.');

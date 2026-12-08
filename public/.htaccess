@@ -1,3 +1,17 @@
+# ---- Delivery: compression and browser caching (each block is skipped if the module is missing) ----
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/css text/xml application/javascript text/javascript application/json application/xml image/svg+xml
+</IfModule>
+
+<IfModule mod_headers.c>
+    # Vite build files are fingerprinted (name changes with content), so they can be cached for a year.
+    Header set Cache-Control "public, max-age=31536000, immutable" "expr=%{REQUEST_URI} =~ m#^/build/#"
+    # Catalogue images, brand files and fonts: 30 days (uploaded files get unique names).
+    <FilesMatch "\.(jpe?g|png|webp|gif|svg|ico|woff2?)$">
+        Header set Cache-Control "public, max-age=2592000" "expr=%{REQUEST_URI} !~ m#^/build/#"
+    </FilesMatch>
+</IfModule>
+
 <IfModule mod_rewrite.c>
     <IfModule mod_negotiation.c>
         Options -MultiViews -Indexes

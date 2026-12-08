@@ -70,7 +70,7 @@
 
             <div class="divide-y divide-line border-b border-line text-sm">
                 @if($product->description)
-                <details class="group py-4" open><summary class="flex cursor-pointer list-none items-center justify-between font-medium uppercase tracking-[.14em] text-xs">Description <span class="inline-block text-base leading-none transition-transform duration-300 group-open:rotate-45" aria-hidden="true">+</span></summary><div class="prose-z mt-3">{!! $product->description !!}</div></details>
+                <details class="group py-4" open><summary class="flex cursor-pointer list-none items-center justify-between font-medium uppercase tracking-[.14em] text-xs">Description <span class="inline-block text-base leading-none transition-transform duration-300 group-open:rotate-45" aria-hidden="true">+</span></summary><div class="prose-z mt-3">{!! clean_html($product->description) !!}</div></details>
                 @endif
                 @if($product->specs || $product->fit_note)
                 <details class="group py-4"><summary class="flex cursor-pointer list-none items-center justify-between font-medium uppercase tracking-[.14em] text-xs">Details & fit <span class="inline-block text-base leading-none transition-transform duration-300 group-open:rotate-45" aria-hidden="true">+</span></summary>

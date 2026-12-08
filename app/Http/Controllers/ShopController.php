@@ -20,6 +20,8 @@ use Illuminate\Support\Facades\DB;
 
 class ShopController extends Controller
 {
+    public function __construct(protected \App\Services\SearchService $search) {}
+
     /** Eager loads everything a product card needs. */
     protected function cardQuery()
     {
@@ -87,14 +89,14 @@ class ShopController extends Controller
         $corrected = null;
         $title = 'Search';
         if ($term !== '') {
-            $this->applySearch($q, $term);
+            $this->search->applySearch($q, $term);
             // Nothing found: try the closest spelling of the words we know (typos), unless the customer insisted on their own.
-            if (! $request->boolean('exact') && ! (clone $q)->exists() && ($fix = $this->correctTerm($term))) {
+            if (! $request->boolean('exact') && ! (clone $q)->exists() && ($fix = $this->search->correctTerm($term))) {
                 $q = $this->cardQuery();
-                $this->applySearch($q, $fix);
+                $this->search->applySearch($q, $fix);
                 $corrected = $fix;
             }
-            if (! $request->query('sort')) $this->orderByRelevance($q, $corrected ?? $term);
+            if (! $request->query('sort')) $this->search->orderByRelevance($q, $corrected ?? $term);
             $title = 'Results for “'.($corrected ?? $term).'”';
         } else {
             $q->whereRaw('1=0');
@@ -104,100 +106,6 @@ class ShopController extends Controller
         return $this->listing($request, $q, $title, null, null, null, $term);
     }
 
-    /** "sneakers" -> "sneaker", "heels" -> "heel": plural words still match singular product names. */
-    protected function stem(string $w): string
-    {
-        $w = mb_strtolower($w);
-        if (mb_strlen($w) > 3 && str_ends_with($w, 'ies')) return mb_substr($w, 0, -3).'y';
-        if (mb_strlen($w) > 3 && str_ends_with($w, 's') && ! str_ends_with($w, 'ss')) return mb_substr($w, 0, -1);
-
-        return $w;
-    }
-
-    protected function escapeLike(string $v): string
-    {
-        return '%'.str_replace(['%', '_'], ['\%', '\_'], $v).'%';
-    }
-
-    protected function applySearch($q, string $term)
-    {
-        $words = array_values(array_filter(preg_split('/\s+/', $term)));
-        $stems = array_map(fn ($w) => $this->stem($w), $words);
-        $likes = array_values(array_unique([$this->escapeLike($term), $this->escapeLike(implode(' ', $stems))]));
-
-        return $q->where(function ($w) use ($likes, $words, $stems) {
-            foreach ($likes as $like) {
-                $w->orWhere('name', 'like', $like)
-                    ->orWhere('sku', 'like', $like)
-                    ->orWhere('short_description', 'like', $like)
-                    ->orWhereHas('category', fn ($c) => $c->where('name', 'like', $like))
-                    ->orWhereHas('variants', fn ($v) => $v->where('sku', 'like', $like));
-            }
-            // every word must appear in the name, a colour/size/material value or the category ("black sneakers")
-            if (count($words) > 1) {
-                $w->orWhere(function ($all) use ($stems) {
-                    foreach ($stems as $word) {
-                        $wl = $this->escapeLike($word);
-                        $all->where(fn ($x) => $x->where('name', 'like', $wl)
-                            ->orWhereHas('category', fn ($c) => $c->where('name', 'like', $wl))
-                            ->orWhereHas('variants.optionValues', fn ($o) => $o->where('value', 'like', $wl)));
-                    }
-                });
-            }
-        });
-    }
-
-    /** Best matches first: exact name, name starts with, name contains, SKU, everything else. */
-    protected function orderByRelevance($q, string $term): void
-    {
-        $t = mb_strtolower($term);
-        $s = mb_strtolower(implode(' ', array_map(fn ($w) => $this->stem($w), preg_split('/\s+/', $term))));
-        $q->orderByRaw('case when lower(products.name) = ? then 0 when lower(products.name) like ? or lower(products.name) like ? then 1 when lower(products.name) like ? or lower(products.name) like ? then 2 when lower(products.sku) like ? then 3 else 4 end',
-            [$t, $t.'%', $s.'%', '%'.$t.'%', '%'.$s.'%', '%'.$t.'%']);
-    }
-
-    /** Words the shop actually uses (product names, categories, colours, materials), cached briefly. */
-    protected function vocabulary(): array
-    {
-        return Cache::remember('search.vocab', 600, function () {
-            $texts = Product::active()->pluck('name')
-                ->merge(Category::where('is_active', true)->pluck('name'))
-                ->merge(OptionValue::whereHas('type', fn ($t) => $t->whereIn('slug', ['color', 'material']))->pluck('value'));
-            $words = [];
-            foreach ($texts as $t) {
-                foreach (preg_split('/[^\p{L}\p{N}]+/u', mb_strtolower((string) $t)) as $w) {
-                    if (mb_strlen($w) >= 3) $words[$w] = true;
-                }
-            }
-
-            return array_keys($words);
-        });
-    }
-
-    /** Returns the query with each unknown word replaced by its closest known word, or null if nothing is close. */
-    protected function correctTerm(string $term): ?string
-    {
-        $vocab = $this->vocabulary();
-        if (! $vocab) return null;
-        $out = [];
-        $changed = false;
-        foreach (array_filter(preg_split('/\s+/', mb_strtolower($term))) as $w) {
-            $stem = $this->stem($w);
-            if (mb_strlen($w) < 3 || in_array($w, $vocab, true) || in_array($stem, $vocab, true)) { $out[] = $w; continue; }
-            $best = null;
-            $bestD = PHP_INT_MAX;
-            foreach ($vocab as $v) {
-                if (abs(strlen($v) - strlen($stem)) > 2) continue;
-                $d = levenshtein($stem, $v);
-                if ($d < $bestD || ($d === $bestD && similar_text($stem, $v) > similar_text($stem, (string) $best))) { $bestD = $d; $best = $v; }
-            }
-            $limit = strlen($stem) <= 4 ? 1 : 2;
-            if ($best !== null && $bestD <= $limit) { $out[] = $best; $changed = true; } else { $out[] = $w; }
-        }
-
-        return $changed ? implode(' ', $out) : null;
-    }
-
     public function suggest(Request $request)
     {
         $term = trim((string) $request->query('q'));
@@ -205,14 +113,14 @@ class ShopController extends Controller
             return response()->json(['results' => [], 'popular' => Cache::remember('popular_searches', 600, fn () => Product::active()->where('is_best_seller', true)->orderByDesc('sold_count')->limit(5)->pluck('name')->all())]);
         }
         $q = $this->cardQuery();
-        $this->applySearch($q, $term);
+        $this->search->applySearch($q, $term);
         $corrected = null;
-        if (! (clone $q)->exists() && ($fix = $this->correctTerm($term))) {
+        if (! (clone $q)->exists() && ($fix = $this->search->correctTerm($term))) {
             $q = $this->cardQuery();
-            $this->applySearch($q, $fix);
+            $this->search->applySearch($q, $fix);
             $corrected = $fix;
         }
-        $this->orderByRelevance($q, $corrected ?? $term);
+        $this->search->orderByRelevance($q, $corrected ?? $term);
         $results = $q->limit(8)->get()->map(fn (Product $p) => [
             'name' => $p->name,
             'url' => route('product.show', $p->slug),
@@ -314,6 +222,7 @@ class ShopController extends Controller
     {
         abort_unless($product->status === 'active', 404);
         $product->load(['images', 'category.parent', 'sizeGuide', 'variants' => fn ($v) => $v->where('is_active', true), 'variants.optionValues.type', 'approvedReviews']);
+        $product->variants->each->setRelation('product', $product); // avoids one products query per variant
         $product->increment('view_count');
 
         // Recently viewed (session)
@@ -383,6 +292,7 @@ class ShopController extends Controller
     {
         abort_unless($product->status === 'active', 404);
         $product->load(['images', 'variants' => fn ($v) => $v->where('is_active', true), 'variants.optionValues.type']);
+        $product->variants->each->setRelation('product', $product); // avoids one products query per variant
         $sizeGuide = $product->sizeGuide ?? $product->category?->sizeGuide;
 
         return view('shop.quick', ['product' => $product, 'buy' => $this->buyConfig($product), 'sizeGuide' => $sizeGuide]);

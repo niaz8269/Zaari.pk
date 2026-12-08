@@ -15,6 +15,6 @@
     <h1 class="mt-3 text-4xl leading-tight lg:text-5xl">{{ $post->title }}</h1>
     @if($post->excerpt)<p class="mt-4 text-lg leading-8 text-charcoal">{{ $post->excerpt }}</p>@endif
     @if($post->image)<img src="{{ $post->image_url }}" alt="" class="mt-8 w-full">@endif
-    <div class="prose-z mt-8">{!! $post->content !!}</div>
+    <div class="prose-z mt-8">{!! clean_html($post->content) !!}</div>
 </article>
 @endsection

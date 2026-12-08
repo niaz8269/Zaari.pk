@@ -151,7 +151,7 @@ class ProductController extends Controller
             $product->fill([
                 'name' => $data['name'], 'slug' => $slug, 'sku' => $data['sku'], 'brand' => $data['brand'] ?? null, 'gender' => $data['gender'] ?? null,
                 'category_id' => $data['category_id'] ?? null, 'size_guide_id' => $data['size_guide_id'] ?? null,
-                'short_description' => $data['short_description'] ?? null, 'description' => $data['description'] ?? null,
+                'short_description' => $data['short_description'] ?? null, 'description' => isset($data['description']) ? \App\Support\Html::clean($data['description']) : null,
                 'price' => $data['price'], 'sale_price' => $data['sale_price'] ?? null,
                 'sale_starts_at' => $data['sale_starts_at'] ?? null, 'sale_ends_at' => $data['sale_ends_at'] ?? null,
                 'status' => $data['status'],

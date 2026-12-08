@@ -5,6 +5,6 @@
 @section('content')
 <div class="container-z max-w-3xl pt-10 lg:pt-16">
     <h1 class="text-4xl lg:text-5xl">{{ $page->title }}</h1>
-    <div class="prose-z mt-8">{!! $page->content !!}</div>
+    <div class="prose-z mt-8">{!! clean_html($page->content) !!}</div>
 </div>
 @endsection

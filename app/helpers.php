@@ -35,3 +35,11 @@ if (! function_exists('wa_link')) {
         return 'https://wa.me/'.$n.($text ? '?text='.rawurlencode($text) : '');
     }
 }
+
+if (! function_exists('clean_html')) {
+    /** Sanitise staff-written HTML before printing it unescaped. */
+    function clean_html(?string $html): string
+    {
+        return \App\Support\Html::clean($html);
+    }
+}

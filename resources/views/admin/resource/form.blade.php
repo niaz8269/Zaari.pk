@@ -12,12 +12,14 @@
             $cur = old(str_replace('.', '_', $name), data_get($row, $name, $f['default'] ?? null));
             if ($row && in_array($f['type'], ['list'])) $cur = implode(', ', (array) data_get($row, $name, []));
             if ($row && $f['type'] === 'grid') $cur = collect(data_get($row, $name, []))->map(fn ($r) => implode(', ', $r))->implode("\n");
+            if ($f['type'] === 'json' && is_array($cur)) $cur = json_encode($cur, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
             if ($f['type'] === 'datetime' && $cur) $cur = \Illuminate\Support\Carbon::parse($cur)->format('Y-m-d\TH:i');
         @endphp
         <div>
             @if($f['type'] !== 'checkbox')<label class="label" for="{{ $id }}">{{ $f['label'] }}</label>@endif
             @switch($f['type'])
                 @case('textarea')<textarea id="{{ $id }}" name="{{ $name }}" rows="{{ $f['rows'] ?? 4 }}" class="field {{ !empty($f['html']) ? 'font-mono text-xs' : '' }}">{{ $cur }}</textarea>@break
+                @case('json')<textarea id="{{ $id }}" name="{{ $name }}" rows="8" class="field font-mono text-xs">{{ $cur }}</textarea>@break
                 @case('grid')<textarea id="{{ $id }}" name="{{ $name }}" rows="8" class="field font-mono text-xs">{{ $cur }}</textarea>@break
                 @case('number')<input id="{{ $id }}" type="number" name="{{ $name }}" value="{{ $cur }}" class="field">@break
                 @case('datetime')<input id="{{ $id }}" type="datetime-local" name="{{ $name }}" value="{{ $cur }}" class="field">@break
