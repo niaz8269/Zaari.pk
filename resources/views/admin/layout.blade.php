@@ -26,6 +26,7 @@
         ['Sorting', 'admin.sorting.index', [], 'sorting'],
         ['Inspection', 'admin.inspection.index', [], 'sorting'],
         ['Individual pairs', 'admin.pairs.index', [], 'sorting'],
+        ['Cost allocation', 'admin.allocation.index', [], 'procurement'],
         ['Categories', 'admin.resource.index', ['categories'], 'products'],
         ['Collections', 'admin.resource.index', ['collections'], 'marketing'],
         ['Options & sizes', 'admin.resource.index', ['option-values'], 'products'],

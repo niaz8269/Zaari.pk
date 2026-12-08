@@ -67,9 +67,7 @@
             <input name="note" class="field !py-2" placeholder="Note (required for unsellable or rejected)" maxlength="255"><button class="btn-dark !px-4 !py-2">Change status</button>@error('status')<p class="err">{{ $message }}</p>@enderror @error('note')<p class="err">{{ $message }}</p>@enderror</form>
         @endif
     </section>
-    @if($money)<section class="border border-line bg-white p-5 text-sm"><h2 class="text-xl font-display">Cost</h2>
-        <dl class="mt-3 space-y-1.5"><div class="flex justify-between"><dt>Allocated acquisition</dt><dd class="tabular-nums">{{ $M::format($pair->allocated_cost) }}</dd></div><div class="flex justify-between"><dt>Cleaning, repair, other</dt><dd class="tabular-nums">{{ $M::format($pair->processing_cost) }}</dd></div><div class="flex justify-between border-t border-line pt-2 font-semibold"><dt>Cost basis</dt><dd class="tabular-nums">{{ $M::format($pair->cost_basis) }}</dd></div></dl>
-        @if($pair->cost_locked_at)<p class="mt-3 text-xs text-mute">Cost locked {{ $pair->cost_locked_at->format('d M Y') }} (sold).</p>@endif</section>@endif
+    @if($money)@include('admin.procurement.pairs._ledger')@endif
     <section class="border border-line bg-white p-5 text-sm"><h2 class="text-xl font-display">History</h2>
         <ol class="mt-3 space-y-3">@foreach($pair->histories as $h)<li><p class="font-medium">{{ $labels[$h->to_status][0] ?? $h->to_status }}</p><p class="text-xs text-mute">{{ $h->created_at?->format('d M Y H:i') }}{{ $h->user ? ' · '.$h->user->name : '' }}@if($h->from_status) · from {{ $labels[$h->from_status][0] ?? $h->from_status }}@endif</p>@if($h->note)<p class="text-xs">{{ $h->note }}</p>@endif</li>@endforeach</ol></section>
 </aside>

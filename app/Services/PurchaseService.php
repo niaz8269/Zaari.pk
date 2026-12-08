@@ -65,6 +65,13 @@ class PurchaseService
             $paid = Money::dec($data['amount_paid_pkr'] ?? $purchase->amount_paid_pkr);
             $this->assertPaymentWithinTotal($paid, $f['landed_cost_pkr']);
             $changedCost = Money::cmp($f['landed_cost_pkr'], $purchase->landed_cost_pkr) !== 0;
+            $stale = (bool) $purchase->allocation_stale;
+            if ($changedCost && $purchase->current_allocation_run_id) {
+                if (app(AllocationService::class)->isLocked($purchase)) {
+                    throw ValidationException::withMessages(['purchase_price' => 'A pair from this lot is reserved or sold, so the lot cost is frozen and cannot be changed. Use a cost correction on the individual pair.']);
+                }
+                $stale = true; // the saved allocation no longer adds up to the new landed cost
+            }
 
             $purchase->update([
                 'lot_number' => $data['lot_number'], 'supplier_id' => $data['supplier_id'], 'purchase_date' => $data['purchase_date'],
@@ -72,7 +79,7 @@ class PurchaseService
                 'transport_cost' => Money::round($data['transport_cost'] ?? 0), 'customs_cost' => Money::round($data['customs_cost'] ?? 0), 'other_cost' => Money::round($data['other_cost'] ?? 0),
                 'amount_paid_pkr' => Money::round($paid), 'payment_status' => $this->paymentStatus($f['landed_cost_pkr'], $paid),
                 'bales_expected' => (int) ($data['bales_expected'] ?? 0), 'pairs_expected' => (int) ($data['pairs_expected'] ?? 0),
-                'notes' => $data['notes'] ?? null,
+                'notes' => $data['notes'] ?? null, 'allocation_stale' => $stale,
             ] + $f);
             Admin::log('purchase_updated', $purchase, $purchase->lot_number.($changedCost ? ' landed cost now '.Money::format($purchase->landed_cost_pkr) : ''));
 

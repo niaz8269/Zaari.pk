@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AllocationController;
 use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\InventoryController;
@@ -55,6 +56,12 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'staff'])->group(fun
         Route::post('purchases/{purchase}/bales', [PurchaseController::class, 'storeBale'])->name('purchases.bales.store');
         Route::put('purchases/{purchase}/bales/{bale}', [PurchaseController::class, 'updateBale'])->name('purchases.bales.update');
         Route::delete('purchases/{purchase}/bales/{bale}', [PurchaseController::class, 'destroyBale'])->name('purchases.bales.destroy');
+        Route::get('allocation', [AllocationController::class, 'index'])->name('allocation.index');
+        Route::get('allocation/{purchase}', [AllocationController::class, 'show'])->name('allocation.show');
+        Route::post('allocation/{purchase}/preview', [AllocationController::class, 'preview'])->name('allocation.preview');
+        Route::post('allocation/{purchase}', [AllocationController::class, 'store'])->name('allocation.store');
+        Route::post('pairs/{pair}/costs', [AllocationController::class, 'storeCost'])->name('pairs.costs.store');
+        Route::post('pairs/{pair}/costs/{entry}/void', [AllocationController::class, 'voidCost'])->name('pairs.costs.void');
     });
 
     // Floor work (quantities and statuses, no money): receiving, sorting, inspection

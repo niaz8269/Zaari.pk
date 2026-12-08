@@ -5,7 +5,7 @@
 <a href="{{ route('admin.purchases.index') }}" class="text-xs underline">← Bulk purchases</a>
 <div class="mt-2 flex flex-wrap items-start justify-between gap-3">
     <div><h1 class="text-4xl">{{ $purchase->lot_number }}</h1><p class="mt-1 text-sm text-mute">{{ $purchase->supplier->name }} · {{ $purchase->purchase_date->format('d M Y') }} · {{ $st[$purchase->status] ?? $purchase->status }} · {{ $ps[$purchase->payment_status] ?? $purchase->payment_status }}</p></div>
-    <div class="flex flex-wrap gap-2"><a href="{{ route('admin.receiving.show', $purchase) }}" class="btn-dark !px-4 !py-2.5">Receiving and pairs</a><a href="{{ route('admin.purchases.edit', $purchase) }}" class="btn-line !px-4 !py-2.5">Edit costs and details</a>
+    <div class="flex flex-wrap gap-2"><a href="{{ route('admin.receiving.show', $purchase) }}" class="btn-dark !px-4 !py-2.5">Receiving and pairs</a><a href="{{ route('admin.allocation.show', $purchase) }}" class="btn-line !px-4 !py-2.5">Cost allocation</a><a href="{{ route('admin.purchases.edit', $purchase) }}" class="btn-line !px-4 !py-2.5">Edit costs and details</a>
         @foreach(['in_transit' => 'Mark in transit', 'cancelled' => 'Cancel lot', 'closed' => 'Close lot'] as $to => $label)
             @if(in_array($to, ['ordered' => ['in_transit', 'cancelled'], 'in_transit' => ['cancelled'], 'received' => ['closed']][$purchase->status] ?? [], true))<form method="post" action="{{ route('admin.purchases.status', $purchase) }}" @if($to === 'cancelled') onsubmit="return confirm('Cancel this lot?')" @endif>@csrf<input type="hidden" name="status" value="{{ $to }}"><button class="btn-line !px-4 !py-2.5">{{ $label }}</button></form>@endif
         @endforeach</div>
