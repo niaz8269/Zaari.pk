@@ -84,3 +84,19 @@ php artisan test                                   # everything
 php artisan test --filter Phase5Test               # this phase
 php artisan test --filter AdminResourcesTest       # every admin screen
 ```
+
+## 8. Live deployment checks (2026-12-08, commit `0aa4324`)
+
+| Check | Result |
+|---|---|
+| Data pre-check before the new constraints | 0 variants with negative stock, 0 order or cart lines with quantity below 1 |
+| Backups taken first | `~/backups/zaari-db-before-phase5.sql`, `zaari-code-before-phase5.tgz` |
+| Migration `2026_12_10_000001` | Applied; `Setting::flush` present, `payments.kind` present, 3 of 3 CHECK constraints present (checked with a read-only schema query, not by writing bad data) |
+| Pages | Home, shop, product, cart, login, register, journal, size guide, order lookup, typo search: all 200; wishlist, account, admin, reports redirect guests to login; HTTP redirects to HTTPS |
+| `/build/*` assets | `Cache-Control: public, max-age=31536000, immutable` and gzip |
+| HTML | gzip on |
+| `/brand/*` images | `Cache-Control: public, max-age=2592000` |
+| Login limiter on the live site | 5 wrong attempts for one account allowed, the 6th and 7th returned 429 |
+| Error log | No new error lines after the deploy |
+| Scheduler | 3 housekeeping tasks registered. **They only run once a cron entry calls `schedule:run`** (not yet added) |
+| Not done live | Saving a record in the generic admin screens was not exercised on the live site (no admin password available to the tester); it is covered by `AdminResourcesTest` locally |
