@@ -53,4 +53,15 @@ return [
     'consent_marketing_text' => 'Send me new arrivals and special offers on WhatsApp. I can opt out at any time.',
 
     'popup' => ['delay_ms' => 3000, 'dismiss_days' => 7, 'min_fill_seconds' => 4],
+
+    // How product categories (matched by words in the category name/slug) and pair shoe types map onto the lead categories.
+    'category_keywords' => [
+        'sneakers' => ['sneaker', 'trainer'], 'running' => ['running', 'runner'], 'sports' => ['sport'],
+        'casual' => ['casual', 'loafer'], 'formal' => ['formal', 'oxford', 'derby', 'brogue'], 'boots' => ['boot'], 'sandals' => ['sandal', 'slide', 'chappal', 'slipper'],
+    ],
+    'shoe_type_categories' => [
+        'sneaker' => ['sneakers'], 'sports' => ['sports', 'running'], 'loafer' => ['casual'], 'formal' => ['formal'], 'boot' => ['boots'], 'sandal' => ['sandals'],
+    ],
+    // Leads in these statuses are never matched to new products.
+    'match_excluded_statuses' => ['not_interested', 'inactive'],
 ];

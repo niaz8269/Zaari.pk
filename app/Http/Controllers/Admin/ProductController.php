@@ -89,7 +89,11 @@ class ProductController extends Controller
     {
         $product = Product::withTrashed()->with(['images', 'variants.optionValues.type', 'collections', 'categories'])->findOrFail($id);
 
-        return view('admin.products.form', $this->formData($product));
+        $data = $this->formData($product);
+        // Customer-interest count: only for staff allowed to see leads, and only for products that can be sold.
+        if (request()->user()->allows('leads') && ! $product->trashed()) $data['matchCounts'] = app(\App\Services\LeadMatchingService::class)->counts($product);
+
+        return view('admin.products.form', $data);
     }
 
     public function store(Request $request)

@@ -140,6 +140,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'staff'])->group(fun
     });
 
     Route::middleware('staff:leads')->group(function () {
+        Route::get('products/{id}/matching-customers', [\App\Http\Controllers\Admin\ProductMatchController::class, 'show'])->whereNumber('id')->name('leads.matches');
         Route::get('lead-segments', [LeadSegmentController::class, 'index'])->name('lead-segments.index');
         Route::post('lead-segments', [LeadSegmentController::class, 'store'])->name('lead-segments.store');
         Route::delete('lead-segments/{segment}', [LeadSegmentController::class, 'destroy'])->name('lead-segments.destroy');

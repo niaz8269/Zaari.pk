@@ -14,6 +14,8 @@
         <form method="post" action="{{ route('admin.products.destroy', $p->id) }}" onsubmit="return confirm('{{ $p->trashed() ? 'Restore' : 'Archive' }} this product?')">@csrf @method('DELETE')<button class="btn-line !py-2">{{ $p->trashed() ? 'Restore' : 'Archive' }}</button></form></div>@endif
 </div>
 
+@if($p && isset($matchCounts))@include('admin.products._interest')@endif
+
 <form method="post" enctype="multipart/form-data" action="{{ $p ? route('admin.products.update', $p->id) : route('admin.products.store') }}" class="mt-6 grid gap-6 xl:grid-cols-[2fr_1fr] [&>*]:min-w-0">
     @csrf @if($p) @method('PUT') @endif
 
