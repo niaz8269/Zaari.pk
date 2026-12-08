@@ -28,7 +28,6 @@
             <form x-show="!done" @submit.prevent="submit()" novalidate autocomplete="on">
                 <p class="eyebrow !text-[10px]">ZAARI Community</p>
                 <h2 id="lead-title" class="mt-1 pr-6 text-[21px] leading-[1.15] sm:text-[27px]">Your Next Favourite Pair Starts Here.</h2>
-                <p class="mt-1.5 text-[12.5px] leading-[1.45] text-mute sm:text-[13px]">Join the ZAARI community and get first access to exclusive thrifted footwear, fresh arrivals and special deals.</p>
 
                 {{-- Honeypot: invisible to people --}}
                 <div class="absolute -left-[9999px]" aria-hidden="true"><label>Website <input type="text" name="website" x-model="f.website" tabindex="-1" autocomplete="off"></label></div>
@@ -91,14 +90,17 @@
                 </div>
 
                 <div class="mt-2.5 space-y-1 border-t border-line pt-2 sm:mt-3 sm:space-y-1.5 sm:pt-2.5 text-[12px] leading-[1.35] text-charcoal">
-                    <label class="flex items-start gap-2"><input type="checkbox" x-model="f.contact_consent" class="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[#7A5A18]"><span>{{ $cfg['consent_contact_text'] }}</span></label>
+                    <label class="flex items-start gap-2"><input type="checkbox" x-model="f.contact_consent" class="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[#7A5A18]"><span>{{ $cfg['consent_contact_text'] }} <a class="underline" href="{{ route('page.show', 'privacy-policy') }}" target="_blank" rel="noopener">Privacy policy</a></span></label>
                     <template x-if="errors.contact_consent"><p class="err" x-text="errors.contact_consent[0]"></p></template>
                     <label class="flex items-start gap-2"><input type="checkbox" x-model="f.marketing_consent" class="mt-0.5 h-3.5 w-3.5 shrink-0 accent-[#7A5A18]"><span>{{ $cfg['consent_marketing_text'] }}</span></label>
                 </div>
 
                 <p x-show="message" x-text="message" class="err" role="alert"></p>
-                <button type="submit" :disabled="busy" class="btn-gold mt-2.5 w-full !py-2.5 sm:mt-3 sm:!py-3"><span x-show="!busy">Join ZAARI &amp; Get First Access</span><span x-show="busy">Joining…</span></button>
-                <p class="mt-1.5 text-[10.5px] leading-[1.35] text-mute">We use your details only to reply to you and, if you agree, to send WhatsApp updates about matching pairs. We never sell your data. See our <a class="underline" href="{{ route('page.show', 'privacy-policy') }}" target="_blank" rel="noopener">privacy policy</a>.</p>
+                <button type="submit" :disabled="busy" class="group mt-3 flex w-full items-center justify-center gap-2.5 bg-ink px-4 py-3.5 text-[12px] font-medium uppercase tracking-[.14em] text-ivory shadow-sm transition-all duration-300 hover:bg-gold-deep hover:shadow-md focus-visible:outline-gold-deep disabled:cursor-wait disabled:opacity-70 sm:text-[12.5px]" style="border-bottom:2px solid var(--color-gold)">
+                    <span x-show="!busy" class="whitespace-nowrap">Join ZAARI &amp; Get First Access</span>
+                    <svg x-show="!busy" viewBox="0 0 20 20" class="h-4 w-4 shrink-0 fill-none stroke-current transition-transform duration-300 group-hover:translate-x-0.5" stroke-width="1.6"><path d="M4 10h12m-4-4 4 4-4 4"/></svg>
+                    <span x-show="busy" class="flex items-center gap-2"><svg class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-opacity=".3" stroke-width="2.5"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>Joining…</span>
+                </button>
             </form>
         </div>
     </div>

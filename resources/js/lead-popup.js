@@ -26,7 +26,7 @@ Alpine.data('leadPopup', (cfg) => ({
         const a = document.activeElement;
         const typing = a && a !== document.body && ['INPUT', 'TEXTAREA', 'SELECT'].includes(a.tagName) && !this.$root.contains(a);
         const ui = Alpine.store('ui');
-        const intro = document.documentElement.classList.contains('intro'); // the logo animation on the first home visit
+        const intro = this.tries < 3 && document.documentElement.classList.contains('intro'); // the logo animation on the first home visit (never wait for it forever)
         return typing || intro || ui.cartOpen || ui.searchOpen || ui.menuOpen || document.body.classList.contains('overflow-hidden');
     },
     tryOpen() {

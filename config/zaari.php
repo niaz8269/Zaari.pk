@@ -54,7 +54,7 @@ return [
         'sales_email' => 'sales@zaari.pk',
         'contact_email' => 'contact@zaari.pk',
         'noreply_email' => 'support@zaari.pk',
-        'whatsapp_number' => '923000000000',   // PLACEHOLDER: replace in admin settings
+        'whatsapp_number' => '923395033833',
         'phone' => '+92 300 0000000',          // PLACEHOLDER
         'address' => 'Lahore, Pakistan',       // PLACEHOLDER
         'announcement' => 'Nationwide delivery · Cash on Delivery · Easy size exchange',

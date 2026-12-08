@@ -175,7 +175,7 @@ class Stage1CaptureTest extends TestCase
         $html = $this->get('/')->getContent();
         foreach (['Full name', 'WhatsApp number', 'Men', 'Women', 'Both', 'Other / Not sure', 'Sneakers', 'Running Shoes', 'Sports Shoes', 'Casual Shoes', 'Formal Shoes', 'Boots', 'Slides / Sandals', 'Any Interesting Finds',
             'Nike', 'Adidas', 'Puma', 'New Balance', 'Reebok', 'Asics', 'Converse', 'Vans', 'Skechers', 'Under Armour', 'Other / No Preference', 'Under Rs. 3,000', 'Rs. 3,000–5,000', 'Rs. 5,000–8,000', 'Rs. 8,000–12,000', 'Rs. 12,000+', 'Flexible / Depends on the product',
-            'Join the ZAARI community and get first access to exclusive thrifted footwear, fresh arrivals and special deals.', 'privacy policy'] as $s) $this->assertStringContainsString($s, $html, $s);
+            'Privacy policy'] as $s) $this->assertStringContainsString($s, $html, $s);
         foreach (range(3, 13) as $uk) $this->assertStringContainsString("UK $uk (EU", $html);
     }
 }
