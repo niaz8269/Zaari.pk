@@ -20,6 +20,8 @@
         ['Returns & exchanges', 'admin.returns.index', [], 'returns'],
         ['Products', 'admin.products.index', [], 'products'],
         ['Inventory', 'admin.inventory.index', [], 'inventory'],
+        ['Bulk purchases', 'admin.purchases.index', [], 'procurement'],
+        ['Suppliers', 'admin.resource.index', ['suppliers'], 'procurement'],
         ['Categories', 'admin.resource.index', ['categories'], 'products'],
         ['Collections', 'admin.resource.index', ['collections'], 'marketing'],
         ['Options & sizes', 'admin.resource.index', ['option-values'], 'products'],

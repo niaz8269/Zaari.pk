@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\InventoryController;
 use App\Http\Controllers\Admin\MiscController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\Admin\PurchaseController;
 use App\Http\Controllers\Admin\ResourceController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\ReturnController;
@@ -32,6 +33,25 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'staff'])->group(fun
         Route::get('products/{id}/edit', [ProductController::class, 'edit'])->name('products.edit');
         Route::put('products/{id}', [ProductController::class, 'update'])->name('products.update');
         Route::delete('products/{id}', [ProductController::class, 'destroy'])->name('products.destroy');
+    });
+
+    // Bulk procurement (money): purchases, suppliers (generic CRUD below), later costs and reports
+    Route::middleware('staff:procurement')->group(function () {
+        Route::get('purchases', [PurchaseController::class, 'index'])->name('purchases.index');
+        Route::get('purchases/export', [PurchaseController::class, 'export'])->name('purchases.export');
+        Route::get('purchases/create', [PurchaseController::class, 'create'])->name('purchases.create');
+        Route::post('purchases', [PurchaseController::class, 'store'])->name('purchases.store');
+        Route::get('purchases/{purchase}', [PurchaseController::class, 'show'])->name('purchases.show');
+        Route::get('purchases/{purchase}/edit', [PurchaseController::class, 'edit'])->name('purchases.edit');
+        Route::put('purchases/{purchase}', [PurchaseController::class, 'update'])->name('purchases.update');
+        Route::post('purchases/{purchase}/payment', [PurchaseController::class, 'payment'])->name('purchases.payment');
+        Route::post('purchases/{purchase}/status', [PurchaseController::class, 'status'])->name('purchases.status');
+        Route::post('purchases/{purchase}/documents', [PurchaseController::class, 'storeDocument'])->name('purchases.documents.store');
+        Route::get('purchases/{purchase}/documents/{document}', [PurchaseController::class, 'document'])->name('purchases.documents.show');
+        Route::delete('purchases/{purchase}/documents/{document}', [PurchaseController::class, 'destroyDocument'])->name('purchases.documents.destroy');
+        Route::post('purchases/{purchase}/bales', [PurchaseController::class, 'storeBale'])->name('purchases.bales.store');
+        Route::put('purchases/{purchase}/bales/{bale}', [PurchaseController::class, 'updateBale'])->name('purchases.bales.update');
+        Route::delete('purchases/{purchase}/bales/{bale}', [PurchaseController::class, 'destroyBale'])->name('purchases.bales.destroy');
     });
 
     Route::middleware('staff:inventory')->group(function () {

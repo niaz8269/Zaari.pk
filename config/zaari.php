@@ -17,6 +17,14 @@ return [
     'order_statuses' => ['pending', 'confirmed', 'processing', 'shipped', 'delivered', 'cancelled', 'returned'],
     'payment_statuses' => ['pending', 'awaiting_verification', 'paid', 'failed', 'refunded'],
 
+    // Bulk procurement. "procurement" = money (purchases, costs, allocation, reports); "sorting" = floor work (receiving, sorting, inspection, photos).
+    'procurement' => [
+        'currencies' => ['PKR' => 'Pakistani rupee', 'USD' => 'US dollar', 'GBP' => 'British pound', 'EUR' => 'Euro', 'AED' => 'UAE dirham', 'SAR' => 'Saudi riyal', 'CNY' => 'Chinese yuan'],
+        'purchase_statuses' => ['ordered' => 'Ordered', 'in_transit' => 'In transit', 'received' => 'Received', 'closed' => 'Closed', 'cancelled' => 'Cancelled'],
+        'payment_statuses' => ['unpaid' => 'Unpaid', 'partial' => 'Part paid', 'paid' => 'Paid'],
+        'document_types' => ['invoice' => 'Supplier invoice', 'customs' => 'Customs / import', 'payment_proof' => 'Payment proof', 'packing_list' => 'Packing list', 'other' => 'Other'],
+    ],
+
     'payment_methods' => [
         'cod' => 'Cash on Delivery',
         'bank_transfer' => 'Bank Transfer',
@@ -24,8 +32,8 @@ return [
 
     'roles' => [
         'admin' => ['*'],
-        'manager' => ['dashboard', 'products', 'inventory', 'orders', 'customers', 'marketing', 'cms', 'returns', 'reviews'],
-        'staff' => ['dashboard', 'orders', 'inventory', 'returns'],
+        'manager' => ['dashboard', 'products', 'inventory', 'orders', 'customers', 'marketing', 'cms', 'returns', 'reviews', 'procurement', 'sorting'],
+        'staff' => ['dashboard', 'orders', 'inventory', 'returns', 'sorting'],
     ],
 
     // Defaults for Setting::get() — overridable from /admin/settings

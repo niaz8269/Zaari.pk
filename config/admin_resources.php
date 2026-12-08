@@ -5,9 +5,25 @@
  * field types: text, textarea, number, select, checkbox, datetime, image, multiselect, list, grid
  */
 
-use App\Models\{Banner, Category, Collection, Coupon, Faq, HomepageSection, MenuItem, OptionType, OptionValue, Page, Post, ShippingRate, SizeGuide, Testimonial};
+use App\Models\{Banner, Category, Collection, Coupon, Faq, HomepageSection, MenuItem, OptionType, OptionValue, Page, Post, ShippingRate, SizeGuide, Supplier, Testimonial};
 
 return [
+    'suppliers' => [
+        'model' => Supplier::class, 'title' => 'Suppliers', 'singular' => 'Supplier', 'permission' => 'procurement', 'order' => ['name'],
+        'help' => 'Who you buy bulk lots from. A supplier with purchases cannot be deleted; switch it to inactive instead.',
+        'search' => ['name', 'contact_person', 'email', 'phone', 'city'],
+        'columns' => ['name' => 'Name', 'country' => 'Country', 'contact_person' => 'Contact', 'phone' => 'Phone', 'is_active' => 'Active'],
+        'fields' => [
+            'name' => ['type' => 'text', 'label' => 'Supplier name', 'rules' => 'required|string|max:160'],
+            'contact_person' => ['type' => 'text', 'label' => 'Contact person', 'rules' => 'nullable|string|max:120'],
+            'phone' => ['type' => 'text', 'label' => 'Phone / WhatsApp', 'rules' => 'nullable|string|max:40'],
+            'email' => ['type' => 'text', 'label' => 'Email', 'rules' => 'nullable|email|max:190'],
+            'country' => ['type' => 'text', 'label' => 'Country', 'rules' => 'nullable|string|max:80'],
+            'city' => ['type' => 'text', 'label' => 'City', 'rules' => 'nullable|string|max:80'],
+            'notes' => ['type' => 'textarea', 'label' => 'Notes (terms, quality, reliability)', 'rules' => 'nullable|string|max:3000'],
+            'is_active' => ['type' => 'checkbox', 'label' => 'Active', 'default' => true],
+        ],
+    ],
     'categories' => [
         'model' => Category::class, 'title' => 'Categories', 'singular' => 'Category', 'permission' => 'products', 'order' => ['position', 'name'],
         'with' => ['parent'],
