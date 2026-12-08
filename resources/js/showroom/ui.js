@@ -2,7 +2,7 @@
  * The HTML side of the showroom: controls, department menu with a floor plan, section card, navigation guide,
  * keyboard shortcuts and screen-reader announcements. Everything here is real HTML, never drawn inside the canvas.
  */
-export function bindUi({ root, nav, departments, reducedMotion, coarse }) {
+export function bindUi({ root, nav, departments, reducedMotion, coarse, ext = {} }) {
     const $ = (s) => root.querySelector(s);
     const bar = $('#sr-nav'), menu = $('#sr-menu'), list = $('#sr-menu-list'), map = $('#sr-map'), card = $('#sr-card'), live = $('#sr-live'), tip = $('#sr-tip');
     const guide = $('#sr-guide'), guideText = $('#sr-guide-text'), guideClose = $('#sr-guide-close');
@@ -103,9 +103,12 @@ export function bindUi({ root, nav, departments, reducedMotion, coarse }) {
         if (k === 'Escape') {
             if (!guide.classList.contains('hidden')) { closeGuide(); e.stopImmediatePropagation(); e.preventDefault(); }
             else if (!menu.classList.contains('hidden')) { closeMenu(); menuBtn.focus(); e.stopImmediatePropagation(); e.preventDefault(); }
+            else if (ext.panel?.isOpen()) { ext.panel.close(); e.stopImmediatePropagation(); e.preventDefault(); }
             return;                                                           // otherwise the loader's Esc handler exits the showroom
         }
         if (!isEntered || !guide.classList.contains('hidden')) return;
+        if (e.target.closest && e.target.closest('#sr-panel')) return;      // arrows inside the product panel flip photos, they do not travel
+        if (ext.panel?.isOpen() && ['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(k)) return;
         const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '');
         if (typing) return;
         if (k === 'ArrowRight' || k === 'ArrowDown') { e.preventDefault(); nav.next(); }

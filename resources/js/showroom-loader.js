@@ -9,7 +9,6 @@ if (root) {
     const $ = (s) => root.querySelector(s);
     const stage = $('#sr-stage'), mount = $('#sr-canvas'), loader = $('#sr-loader'), bar = $('#sr-bar'), status = $('#sr-status'), err = $('#sr-error'), errText = $('#sr-error-text');
     const skipBtn = $('#sr-skip'), hud = $('#sr-hud'), tierEl = $('#sr-tier'), enterBtns = root.querySelectorAll('[data-sr-enter]'), unsupported = $('#sr-unsupported');
-    const departments = JSON.parse(root.dataset.departments || '[]');
     const cap = detectCapability();
     let ctl = null, opening = false;
 
@@ -39,7 +38,7 @@ if (root) {
         try {
             const mod = await import('./showroom/index.js');
             ctl = await mod.startShowroom({
-                root, mount, departments, tier: cap.tier, coarse: !!cap.coarse, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches, wordmarkUrl: root.dataset.wordmark,
+                root, mount, dataUrl: root.dataset.dataUrl, availUrl: root.dataset.availUrl, tier: cap.tier, coarse: !!cap.coarse, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches, wordmarkUrl: root.dataset.wordmark,
                 onProgress: setProgress, onError: showError,
                 onEntered: () => { skipBtn.classList.add('hidden'); hud.classList.remove('hidden'); hud.classList.add('flex'); },
             });
@@ -52,7 +51,7 @@ if (root) {
             $('#sr-exit')?.focus();
         } catch (e) {
             console.error(e);
-            showError('The showroom could not be loaded on this device. Please continue shopping normally.');
+            showError(e && e.message && /restock|stock/i.test(e.message) ? e.message + ' Please browse the normal shop in the meantime.' : 'The showroom could not be loaded on this device. Please continue shopping normally.');
             opening = false;
         }
     }

@@ -8,7 +8,7 @@ use Tests\TestCase;
 /** The navigation itself runs in the browser (checked there); these tests guard the HTML controls and the rules it relies on. */
 class Stage3NavigationTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, MakesProducts;
 
     public function test_every_control_is_real_html_with_an_accessible_name(): void
     {
@@ -27,9 +27,10 @@ class Stage3NavigationTest extends TestCase
             $this->assertNotEmpty($d['link']);
             $this->assertStringStartsWith('/', $d['link']);                      // conventional pages on this site
         }
+        $this->stockedProduct();
         $html = $this->get('/virtual-store')->getContent();
-        $this->assertStringContainsString('data-departments=', $html);
-        foreach ($departments as $d) $this->assertStringContainsString($d['key'], $html);
+        $this->assertStringContainsString('data-data-url=', $html);               // the scene loads its departments and products from the data endpoint
+        foreach (['/collections/new-arrivals', '/shop?q=nike'] as $link) $this->assertStringContainsString($link, $html);   // each listed department links to its ordinary page
     }
 
     public function test_the_stage_is_closed_until_visitors_choose_to_enter_and_exit_is_always_there(): void

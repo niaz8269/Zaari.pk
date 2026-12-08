@@ -6,14 +6,21 @@ import { skyTexture } from './textures.js';
 import { buildShowroom, HALL } from './scene/building.js';
 import { createNavigator } from './navigation.js';
 import { bindUi } from './ui.js';
+import { createDisplays } from './displays.js';
+import { bindPanel } from './panel.js';
+import { fetchShowroomData, fetchAvailability } from './data.js';
 
 /**
  * Starts the virtual store inside `mount`. Loaded lazily: this file (and three + gsap) is only fetched when a visitor presses "Enter Showroom".
  * Returns a controller: { play, skipIntro, dispose, tier, nav, ... }.
  */
-export async function startShowroom({ root, mount, departments, tier = 'balanced', reducedMotion = false, coarse = false, wordmarkUrl, onProgress = () => {}, onError = () => {}, onEntered = () => {} }) {
+export async function startShowroom({ root, mount, dataUrl, availUrl, tier = 'balanced', reducedMotion = false, coarse = false, wordmarkUrl, onProgress = () => {}, onError = () => {}, onEntered = () => {} }) {
     const q = QUALITY[tier] || QUALITY.balanced;
-    onProgress(0.08, 'Preparing the showroom');
+    onProgress(0.08, 'Checking what is in stock');
+    // The real stock decides which departments exist. Empty departments are never built.
+    const departments = await fetchShowroomData(dataUrl);
+    if (!departments.length) throw new Error('The shelves are being restocked.');
+    onProgress(0.14, 'Preparing the showroom');
 
     const renderer = new THREE.WebGLRenderer({ antialias: q.antialias, powerPreference: tier === 'performance' ? 'low-power' : 'high-performance', alpha: false });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.dpr));
@@ -48,8 +55,24 @@ export async function startShowroom({ root, mount, departments, tier = 'balanced
     /* ---------------- Camera rig and navigation ---------------- */
     const rig = { pos: new THREE.Vector3(0, 1.65, 28), look: new THREE.Vector3(0, 3.6, HALL.front) };
     const target = new THREE.Vector3();
-    const nav = createNavigator({ scene, camera, mount, rig, store, departments, reducedMotion, coarse });
-    const ui = bindUi({ root, nav, departments, reducedMotion, coarse });
+    const displays = createDisplays({ scene, store, departments, q, quality: q });
+    const nav = createNavigator({ scene, camera, mount, rig, store, departments, reducedMotion, coarse, getPickables: displays.pickables });
+    const ext = {};
+    const ui = bindUi({ root, nav, departments, reducedMotion, coarse, ext });
+    const panel = bindPanel({ root, nav, displays, availUrl, reducedMotion });
+    ext.panel = panel;
+
+    // choosing a shoe: the camera comes to it and its real details open
+    nav.on('select', (mesh) => {
+        const it = displays.find(mesh); if (!it) return;
+        nav.focusOn(displays.focusPose(mesh)); panel.open(it.product);
+    });
+    // arriving at a department: load its photos (and its neighbours'), and ask the server what is still available
+    nav.on('arrive', async (wp) => {
+        displays.ensurePhotos(Math.max(0, wp.index - 1));
+        if (wp.bay) { const items = await fetchAvailability(availUrl, displays.idsForBay(wp.index - 1)); if (items.length) displays.applyAvailability(items); }
+    });
+    nav.on('depart', () => panel.close({ release: false }));
 
     const resize = () => {
         const w = mount.clientWidth || window.innerWidth, h = mount.clientHeight || window.innerHeight;
@@ -64,7 +87,7 @@ export async function startShowroom({ root, mount, departments, tier = 'balanced
         const dt = Math.min(clock.getDelta(), 0.1); time += dt;
         if (q.fpsCap && (performance.now() - last) < 1000 / q.fpsCap - 2) return;
         last = performance.now();
-        store.update(time, dt); nav.update(time);
+        store.update(time, dt); nav.update(time); displays.update(time, reducedMotion);
         camera.position.copy(rig.pos);
         camera.lookAt(nav.active ? nav.lookTarget(target, dt) : rig.look);
         renderer.render(scene, camera);
@@ -114,7 +137,7 @@ export async function startShowroom({ root, mount, departments, tier = 'balanced
         document.removeEventListener('visibilitychange', onVis);
         renderer.domElement.removeEventListener('webglcontextlost', lost);
         ro.disconnect();
-        ui.dispose(); nav.dispose(); store.dispose();
+        panel.dispose(); ui.dispose(); nav.dispose(); displays.dispose(); store.dispose();
         if (env) env.dispose(); if (pmrem) pmrem.dispose();
         if (scene.background && scene.background.dispose) scene.background.dispose();
         renderer.dispose();
@@ -135,5 +158,5 @@ export async function startShowroom({ root, mount, departments, tier = 'balanced
         return { msPerFrame: Math.round(ms * 100) / 100, fpsPotential: Math.round(1000 / ms) };
     };
 
-    return { play, skipIntro, dispose, tier, bays: store.bays, camera, rig, stats, bench, nav };
+    return { play, skipIntro, dispose, tier, bays: store.bays, camera, rig, stats, bench, nav, displays, panel, departments };
 }

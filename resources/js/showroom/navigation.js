@@ -20,7 +20,7 @@ function ringTexture() {
     return t;
 }
 
-export function createNavigator({ scene, camera, mount, rig, store, departments, reducedMotion, coarse }) {
+export function createNavigator({ scene, camera, mount, rig, store, departments, reducedMotion, coarse, getPickables = () => [] }) {
     const handlers = {};
     const on = (e, fn) => ((handlers[e] ||= []).push(fn), () => handlers[e].splice(handlers[e].indexOf(fn), 1));
     const emit = (e, d) => (handlers[e] || []).slice().forEach((fn) => fn(d));
@@ -48,10 +48,31 @@ export function createNavigator({ scene, camera, mount, rig, store, departments,
         const r = mount.getBoundingClientRect();
         ndc.set(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
         raycaster.setFromCamera(ndc, camera);
+        // product displays take priority over travel rings
+        const shown = getPickables().filter((m) => m.visible);
+        const d = raycaster.intersectObjects(shown, false)[0];
+        if (d) return { type: 'display', object: d.object, label: d.object.userData.product?.name || 'Product' };
         const hit = raycaster.intersectObjects(hotspots.filter((h) => h.visible), false)[0];
 
-        return hit ? hit.object : null;
+        return hit ? { type: 'ring', object: hit.object, label: hit.object.userData.label } : null;
     };
+
+    /* ---- focusing a display (the camera eases in front of it; release() returns to the department view) ---- */
+    let focused = false;
+    function focusOn(pose) {
+        if (!active) return;
+        stopTour(true); if (tween) tween.kill(); focused = true; off.ty = 0; off.tp = 0;
+        hotspots.forEach((h) => (h.visible = false));
+        if (reducedMotion) { rig.pos.copy(pose.pos); rig.look.copy(pose.look); return; }
+        const dur = clamp(0.8 + rig.pos.distanceTo(pose.pos) * 0.12, 1.0, 2.2);
+        tween = gsap.timeline();
+        tween.to(rig.pos, { x: pose.pos.x, y: pose.pos.y, z: pose.pos.z, duration: dur, ease: 'power2.inOut' }, 0)
+             .to(rig.look, { x: pose.look.x, y: pose.look.y, z: pose.look.z, duration: dur, ease: 'power2.inOut' }, 0);
+    }
+    function release() {
+        if (!focused) return;
+        focused = false; goTo(current);
+    }
 
     /* ---- travel ---- */
     function goTo(i, { instant = false } = {}) {
@@ -64,6 +85,7 @@ export function createNavigator({ scene, camera, mount, rig, store, departments,
         const done = () => { current = i; hotspots.forEach((h) => (h.visible = active && h.userData.wp !== i)); emit('arrive', wp); };
         current = i;
         if (instant || reducedMotion) { rig.pos.copy(wp.pos); rig.look.copy(wp.look); done(); return; }
+        focused = false;
         const dist = rig.pos.distanceTo(wp.pos);
         const dur = clamp(0.9 + dist * 0.11, 1.3, 3.4);
         tween = gsap.timeline({ onComplete: done });
@@ -112,7 +134,7 @@ export function createNavigator({ scene, camera, mount, rig, store, departments,
         } else if (active && e.pointerType === 'mouse') {
             const h = pick(e.clientX, e.clientY);
             mount.style.cursor = h ? 'pointer' : 'grab';
-            emit('hover', h ? { label: h.userData.label, x: e.clientX, y: e.clientY } : null);
+            emit('hover', h ? { label: h.label, x: e.clientX, y: e.clientY } : null);
         }
     };
     const onUp = (e) => {
@@ -120,7 +142,11 @@ export function createNavigator({ scene, camera, mount, rig, store, departments,
         const wasTap = drag.moved <= 6;
         drag = null; mount.style.cursor = 'grab';
         mount.releasePointerCapture?.(e.pointerId);
-        if (wasTap && active) { const h = pick(e.clientX, e.clientY); if (h) { stopTour(); goTo(h.userData.wp); } }
+        if (wasTap && active) {
+            const h = pick(e.clientX, e.clientY);
+            if (h?.type === 'display') { stopTour(); emit('hover', null); emit('select', h.object); }
+            else if (h?.type === 'ring') { stopTour(); goTo(h.object.userData.wp); }
+        }
     };
     const onLeave = () => emit('hover', null);
     mount.addEventListener('pointerdown', onDown); mount.addEventListener('pointermove', onMove);
@@ -158,5 +184,5 @@ export function createNavigator({ scene, camera, mount, rig, store, departments,
         hotspots.forEach((h) => { scene.remove(h); h.material.dispose(); }); spriteMat.dispose(); tex.dispose();
     }
 
-    return { waypoints, on, goTo, next, prev, startTour, stopTour, lookTarget, update, activate, dispose, get current() { return current; }, get touring() { return tourOn; }, get active() { return active; } };
+    return { waypoints, on, goTo, next, prev, focusOn, release, startTour, stopTour, lookTarget, update, activate, dispose, get focused() { return focused; }, get current() { return current; }, get touring() { return tourOn; }, get active() { return active; } };
 }

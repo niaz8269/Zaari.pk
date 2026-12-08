@@ -9,14 +9,16 @@ use Tests\TestCase;
 
 class Stage2VirtualStoreTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, MakesProducts;
 
     public function test_the_landing_page_offers_the_three_choices_and_lists_departments_in_plain_html(): void
     {
+        $this->stockedProduct();                                                  // featured, new, Nike: lands in three departments
         $r = $this->get('/virtual-store')->assertOk();
         $r->assertSee('Step inside ZAARI.')->assertSee('Enter Showroom')->assertSee('Explore Collections')->assertSee('Continue Shopping')
             ->assertSee('Optional. The normal shop is always available.');
-        foreach (config('showroom.departments') as $d) $r->assertSee($d['title'])->assertSee($d['tagline']);       // crawlable without JavaScript
+        foreach (['New Arrivals', 'Premium Finds', 'Nike'] as $t) $r->assertSee($t);                                  // crawlable without JavaScript
+        $r->assertDontSee('Adidas');                                                                                // departments with no stock are not listed
         $r->assertSee(route('collections.index'), false)->assertSee(route('shop'), false);
         $r->assertSee('Virtual Store | ZAARI', false)->assertSee('rel="canonical"', false);
         $r->assertSee('sr-stage', false)->assertSee('Exit showroom')->assertSee('Skip intro')->assertSee('Normal shop');   // exit is always present

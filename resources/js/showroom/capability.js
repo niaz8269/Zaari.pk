@@ -29,7 +29,7 @@ export function detectCapability() {
 }
 
 export const QUALITY = {
-    high:        { dpr: 2,    envMap: true,  lights: 'full',    screens: true,  detail: 'full',    fpsCap: 0,  antialias: true },
-    balanced:    { dpr: 1.5,  envMap: true,  lights: 'reduced', screens: true,  detail: 'reduced', fpsCap: 0,  antialias: true },
-    performance: { dpr: 1,    envMap: false, lights: 'minimal', screens: false, detail: 'minimal', fpsCap: 30, antialias: false },
+    high:        { dpr: 2,    envMap: true,  lights: 'full',    screens: true,  detail: 'full',    fpsCap: 0,  antialias: true,  products: 13 },
+    balanced:    { dpr: 1.5,  envMap: true,  lights: 'reduced', screens: true,  detail: 'reduced', fpsCap: 0,  antialias: true,  products: 10 },
+    performance: { dpr: 1,    envMap: false, lights: 'minimal', screens: false, detail: 'minimal', fpsCap: 30, antialias: false, products: 6 },
 };

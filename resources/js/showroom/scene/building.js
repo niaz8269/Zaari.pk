@@ -111,7 +111,7 @@ export function buildShowroom({ scene, q, departments, wordmark, envMap }) {
     if (q.screens) updaters.push({ every: 1 / 12, t: 0, run: (time) => screen.update(time) });
 
     /* ---------------- Department bays ---------------- */
-    const BAYS = 5, bayLen = 3.2, startZ = hallZ - HALL.d / 2 + 1.6 + 0.0;
+    const bayLen = 3.2;
     const shelfGeo = G(new THREE.BoxGeometry(0.46, 0.05, 2.7));
     const ledGeo = G(new THREE.BoxGeometry(0.03, 0.025, 2.6));
     const total = departments.length;
@@ -123,9 +123,11 @@ export function buildShowroom({ scene, q, departments, wordmark, envMap }) {
     const poolMat = basic(0xffd9a0, { map: T(radialTexture('255,214,150')), additive: true, opacity: 0.35 });
     const poolGeo = G(new THREE.CircleGeometry(1.15, 24));
 
+    // Only departments that have products are built. They are split between the two walls and centred along each.
+    const leftCount = Math.ceil(total / 2), rightCount = total - leftCount, rings = [];
     departments.forEach((d, i) => {
-        const side = i < BAYS ? -1 : 1, idx = i % BAYS;
-        const z = startZ + idx * bayLen + 0.0;
+        const side = i < leftCount ? -1 : 1, idx = side < 0 ? i : i - leftCount, count = side < 0 ? leftCount : rightCount;
+        const z = hallZ + (idx - (count - 1) / 2) * bayLen;
         const wallX = side * (HALL.w / 2);
         const faceRot = side < 0 ? Math.PI / 2 : -Math.PI / 2;
         const accent = new THREE.Color(d.accent || '#C9A24A');
@@ -141,20 +143,20 @@ export function buildShowroom({ scene, q, departments, wordmark, envMap }) {
         const signTex = T(signTexture(d.title, d.tagline || '', d.accent || '#C9A24A', i + 1));
         const sign = add(root, new THREE.PlaneGeometry(2.9, 0.725), M(new THREE.MeshBasicMaterial({ map: signTex, toneMapped: false })), wallX - side * 0.12, 3.95, z);
         sign.rotation.y = faceRot;
-        add(root, new THREE.BoxGeometry(0.05, 0.78, 2.96), brass, wallX - side * 0.1, 3.95, z).visible = false;
 
         // floor plinth in front of the bay
         const px = wallX - side * 2.6;
         const plinth = add(root, plinthGeo, std(IVORY, { rough: 0.4, metal: 0.05, env: 0.8 }), px, 0.12, z);
-        const ring = add(root, ringGeo, brassGlow, px, 0.26, z); ring.rotation.x = Math.PI / 2;
+        const ring = add(root, ringGeo, brassGlow, px, 0.26, z); ring.rotation.x = Math.PI / 2; rings.push(ring);
         const pool = add(root, poolGeo, poolMat, px, 0.012, z); pool.rotation.x = -Math.PI / 2;
 
         // slot positions the real products will occupy (stage 4)
         const slots = [];
         for (let s = 0; s < 3; s++) for (let c = 0; c < 4; c++) slots.push({ kind: 'shelf', x: wallX - side * 0.32, y: 0.88 + s * 0.8, z: z - 1.0 + c * 0.66, facing: side < 0 ? 1 : -1 });
         slots.push({ kind: 'plinth', x: px, y: 0.27, z, facing: side < 0 ? 1 : -1 });
-        bays.push({ index: i, key: d.key, title: d.title, side, z, wallX, plinthX: px, accent: d.accent || '#C9A24A', slots, viewPos: new THREE.Vector3(wallX - side * 7.2, 1.65, z), plinthTop: new THREE.Vector3(px, 1.3, z), lookAt: new THREE.Vector3(wallX - side * 0.5, 1.45, z) });
+        bays.push({ index: i, key: d.key, title: d.title, side, z, wallX, plinthX: px, faceRot, accent: d.accent || '#C9A24A', slots, viewPos: new THREE.Vector3(wallX - side * 7.2, 1.65, z), plinthTop: new THREE.Vector3(px, 0.55, z), lookAt: new THREE.Vector3(wallX - side * 0.5, 1.45, z) });
     });
+    updaters.push({ every: 0, t: 0, run: (time, dt) => { for (const r of rings) r.rotation.z += dt * 0.35; } });   // the plinth rings turn slowly
     shelves.instanceMatrix.needsUpdate = true; leds.instanceMatrix.needsUpdate = true; root.add(shelves); root.add(leds);
 
     /* ---------------- Atrium centre ---------------- */

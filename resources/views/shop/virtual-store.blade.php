@@ -3,7 +3,7 @@
 @section('description', 'Step inside the ZAARI virtual flagship store: a 3D showroom of real, inspected pairs. Prefer the normal shop? It is one click away.')
 
 @section('content')
-<div id="sr-root" data-departments='@json($departments)' data-wordmark="{{ asset('brand/zaari-wordmark-gold.png') }}">
+<div id="sr-root" data-data-url="{{ route('virtual-store.data') }}" data-avail-url="{{ route('virtual-store.availability') }}" data-wordmark="{{ asset('brand/zaari-wordmark-gold.png') }}" data-has-stock="{{ count($departments) ? 1 : 0 }}">
 
     {{-- Landing: plain HTML, no 3D code is loaded until the visitor chooses to enter --}}
     <section class="relative overflow-hidden bg-ink text-ivory">
@@ -15,12 +15,15 @@
             <h1 class="mt-3 max-w-3xl text-5xl leading-[1.04] sm:text-6xl lg:text-7xl">Step inside ZAARI.</h1>
             <p class="mx-auto mt-5 max-w-xl text-base leading-7 text-ivory/80">Walk through a boutique of real, inspected pairs. Every shoe, price and size you see is live from our stock.</p>
             <div class="mt-9 flex flex-wrap items-center justify-center gap-3">
+                @if(count($departments))
                 <button type="button" id="sr-enter-main" data-sr-enter class="btn-gold group gap-3 !px-9 !py-4 shadow-lg shadow-black/30">Enter Showroom
                     <svg viewBox="0 0 20 20" class="h-4 w-4 fill-none stroke-current transition-transform duration-300 group-hover:translate-x-1" stroke-width="1.6" aria-hidden="true"><path d="M4 10h12m-4-4 4 4-4 4"/></svg></button>
+                @endif
                 <a href="{{ route('collections.index') }}" class="btn border border-ivory/70 text-ivory hover:bg-ivory hover:text-ink">Explore Collections</a>
                 <a href="{{ route('shop') }}" class="btn text-ivory/80 hover:text-gold">Continue Shopping</a>
             </div>
             <p id="sr-unsupported" class="mx-auto mt-6 hidden max-w-md text-sm text-gold" role="status"></p>
+            @unless(count($departments))<p class="mt-6 max-w-md text-sm text-gold" role="status">The showroom shelves are being restocked. Please browse the normal shop in the meantime.</p>@endunless
             <p class="mt-6 text-xs uppercase tracking-[.2em] text-ivory/50">Optional. The normal shop is always available.</p>
         </div>
     </section>
@@ -30,7 +33,12 @@
         <h2 id="sr-depts" class="rule text-3xl sm:text-4xl">Departments</h2>
         <ul class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             @foreach($departments as $d)
-            <li><a href="{{ url($d['link']) }}" class="block border border-line bg-white p-4 transition hover:border-ink"><span class="font-display text-xl">{{ $d['title'] }}</span><span class="mt-1 block text-xs text-mute">{{ $d['tagline'] }}</span></a></li>
+            <li class="border border-line bg-white p-4">
+                <a href="{{ $d['link_url'] }}" class="block transition hover:text-gold-deep"><span class="font-display text-xl">{{ $d['title'] }}</span><span class="mt-1 block text-xs text-mute">{{ $d['tagline'] }}</span></a>
+                <ul class="mt-3 space-y-1 border-t border-line pt-3 text-xs">
+                    @foreach(array_slice($d['products'], 0, 4) as $p)<li><a class="underline-offset-2 hover:underline" href="{{ $p['url'] }}">{{ $p['name'] }}</a> <span class="text-mute">· Rs. {{ number_format($p['price']) }}</span></li>@endforeach
+                </ul>
+            </li>
             @endforeach
         </ul>
     </section>
@@ -64,6 +72,29 @@
         {{-- Announcements for screen readers, and the hover label for rings --}}
         <div id="sr-live" class="sr-only" role="status" aria-live="polite"></div>
         <div id="sr-tip" class="pointer-events-none fixed z-[95] hidden border border-gold/50 bg-ink/90 px-2.5 py-1 text-[11px] uppercase tracking-[.14em] text-ivory"></div>
+
+        {{-- Product panel: real photos, price, sizes and live availability (filled from the database) --}}
+        <aside id="sr-panel" class="absolute inset-x-2 bottom-[4.75rem] z-10 hidden max-h-[62vh] overflow-y-auto border border-ivory/20 bg-ink/95 text-ivory shadow-2xl backdrop-blur [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:inset-x-auto sm:bottom-24 sm:right-5 sm:top-16 sm:max-h-none sm:w-[23.5rem]" role="dialog" aria-modal="false" aria-labelledby="sr-p-name">
+            <button type="button" id="sr-p-close" class="absolute right-1 top-1 z-10 flex h-11 w-11 items-center justify-center bg-ink/60 text-ivory/80 hover:text-ivory" aria-label="Close product"><svg viewBox="0 0 24 24" class="h-5 w-5 fill-none stroke-current" stroke-width="1.6"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+            <div class="relative bg-[#e8e0d1]">
+                <img id="sr-p-img" src="" alt="" class="mx-auto block h-40 w-full object-contain sm:h-64">
+                <button type="button" id="sr-p-prev" class="absolute left-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center bg-ink/55 text-ivory" aria-label="Previous photo"><svg viewBox="0 0 20 20" class="h-5 w-5 fill-none stroke-current" stroke-width="1.7"><path d="M12 4 6 10l6 6"/></svg></button>
+                <button type="button" id="sr-p-next" class="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center bg-ink/55 text-ivory" aria-label="Next photo"><svg viewBox="0 0 20 20" class="h-5 w-5 fill-none stroke-current" stroke-width="1.7"><path d="m8 4 6 6-6 6"/></svg></button>
+                <span id="sr-p-count" class="absolute bottom-1.5 left-2 bg-ink/60 px-1.5 text-[10px] tracking-[.14em] text-ivory"></span>
+            </div>
+            <div id="sr-p-thumbs" class="flex gap-1.5 overflow-x-auto px-3 pt-2.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="Photos"></div>
+            <div class="p-4 sm:p-5">
+                <p id="sr-p-brand" class="text-[10px] uppercase tracking-[.22em] text-gold"></p>
+                <h2 id="sr-p-name" class="mt-1 text-2xl leading-tight sm:text-3xl"></h2>
+                <p class="mt-2 flex items-baseline gap-2"><span id="sr-p-price" class="text-xl font-medium"></span><span id="sr-p-orig" class="hidden text-sm text-ivory/50 line-through"></span></p>
+                <div id="sr-p-chips" class="mt-3 flex flex-wrap gap-1.5"></div>
+                <div id="sr-p-colours" class="mt-4 hidden flex-wrap gap-2" role="group" aria-label="Colours"></div>
+                <p class="mt-4 text-[10px] uppercase tracking-[.2em] text-ivory/60">Available sizes</p>
+                <div id="sr-p-sizes" class="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Sizes"></div>
+                <p id="sr-p-status" class="mt-3 text-sm" role="status"></p>
+                <a id="sr-p-view" href="#" target="_blank" rel="noopener" class="btn-line mt-4 w-full !border-ivory/50 !text-ivory hover:!bg-ivory hover:!text-ink">View product page</a>
+            </div>
+        </aside>
 
         {{-- Section card: what you are looking at, with a link to the ordinary page --}}
         <aside id="sr-card" class="pointer-events-none absolute bottom-[5.25rem] left-3 hidden max-w-[17.5rem] border-l-2 border-gold bg-ink/75 p-4 text-ivory backdrop-blur-sm transition-opacity duration-300 sm:bottom-24 sm:left-6 sm:max-w-xs" aria-label="Current department">

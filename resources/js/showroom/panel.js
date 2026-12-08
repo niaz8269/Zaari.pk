@@ -1,0 +1,112 @@
+import { fetchAvailability, money } from './data.js';
+
+/**
+ * Product panel. Everything shown is the real product record from Laravel; price, sizes and availability are refreshed
+ * from the live availability endpoint when the panel opens and every 30 seconds while it stays open.
+ */
+export function bindPanel({ root, nav, displays, availUrl, reducedMotion }) {
+    const $ = (s) => root.querySelector(s);
+    const panel = $('#sr-panel'), closeBtn = $('#sr-p-close'), img = $('#sr-p-img'), thumbs = $('#sr-p-thumbs'), prev = $('#sr-p-prev'), next = $('#sr-p-next'), count = $('#sr-p-count');
+    const brand = $('#sr-p-brand'), name = $('#sr-p-name'), price = $('#sr-p-price'), orig = $('#sr-p-orig'), chips = $('#sr-p-chips'), colours = $('#sr-p-colours'), sizes = $('#sr-p-sizes'), status = $('#sr-p-status'), view = $('#sr-p-view'), live = $('#sr-live'), card = $('#sr-card');
+    let product = null, idx = 0, timer = null, opener = null, colour = null, variant = null;
+    const cleanups = [];
+    const listen = (el, ev, fn) => { el.addEventListener(ev, fn); cleanups.push(() => el.removeEventListener(ev, fn)); };
+
+    const chip = (text, title) => { const s = document.createElement('span'); s.className = 'inline-block border border-ivory/30 px-2 py-0.5 text-[10px] uppercase tracking-[.14em] text-ivory/85'; s.textContent = text; if (title) s.title = title; return s; };
+
+    function showImage(i) {
+        const list = product.images || [];
+        if (!list.length) { img.removeAttribute('src'); img.alt = ''; count.textContent = ''; prev.classList.add('hidden'); next.classList.add('hidden'); return; }
+        idx = (i + list.length) % list.length;
+        img.src = list[idx].url; img.alt = list[idx].alt || product.name;
+        count.textContent = list.length > 1 ? `${idx + 1} / ${list.length}` : '';
+        prev.classList.toggle('hidden', list.length < 2); next.classList.toggle('hidden', list.length < 2);
+        thumbs.querySelectorAll('button').forEach((b, k) => b.setAttribute('aria-current', k === idx ? 'true' : 'false'));
+    }
+
+    /** Variants grouped the way a shopper thinks: pick a colour (if there is more than one), then a size. */
+    const variants = () => product.sizes || [];
+    const colourList = () => { const seen = new Map(); for (const v of variants()) if (v.color && !seen.has(v.color)) seen.set(v.color, v.color_hex || '#cccccc'); return [...seen]; };
+
+    function renderDynamic() {
+        const p = product, all = variants();
+        price.textContent = money(p.price);
+        if (p.on_sale && p.original) { orig.textContent = money(p.original); orig.classList.remove('hidden'); } else orig.classList.add('hidden');
+
+        // colours
+        const cols = colourList();
+        if (cols.length && !cols.some(([n]) => n === colour)) colour = (cols.find(([n]) => all.some((v) => v.color === n && v.stock > 0)) || cols[0])[0];
+        colours.innerHTML = '';
+        colours.classList.toggle('hidden', cols.length < 2); colours.classList.toggle('flex', cols.length >= 2);
+        if (cols.length > 1) for (const [n, hex] of cols) {
+            const b = document.createElement('button'); b.type = 'button'; b.title = n; b.setAttribute('aria-label', `Colour ${n}`); b.setAttribute('aria-pressed', n === colour ? 'true' : 'false');
+            b.className = 'h-7 w-7 rounded-full border-2 ' + (n === colour ? 'border-gold' : 'border-ivory/30');
+            b.style.background = hex; b.addEventListener('click', () => { colour = n; variant = null; renderDynamic(); }); colours.appendChild(b);
+        }
+
+        // sizes for the chosen colour
+        const shown = all.filter((v) => !cols.length || cols.length < 2 || v.color === colour);
+        if (variant && !shown.some((v) => v.variant === variant)) variant = null;
+        sizes.innerHTML = '';
+        for (const v of shown) {
+            const out = v.stock <= 0 || p.sold;
+            const b = document.createElement('button'); b.type = 'button';
+            b.className = 'min-w-11 border px-3 py-2 text-sm transition ' + (out ? 'cursor-not-allowed border-ivory/15 text-ivory/30 line-through' : (variant === v.variant ? 'border-gold bg-gold-deep text-white' : 'border-ivory/40 text-ivory hover:border-gold'));
+            b.textContent = v.size; b.disabled = out; b.setAttribute('aria-pressed', variant === v.variant ? 'true' : 'false');
+            b.setAttribute('aria-label', out ? `Size ${v.size}, sold out` : `Size ${v.size}${v.stock === 1 ? ', last one' : ''}`);
+            b.addEventListener('click', () => { variant = v.variant; renderDynamic(); });
+            sizes.appendChild(b);
+        }
+        const units = all.reduce((a, s) => a + Math.max(0, s.stock), 0);
+        if (p.sold || units === 0) { status.textContent = 'Sold. This pair has found its owner.'; status.className = 'mt-3 text-sm text-sale'; }
+        else if (units === 1) { status.textContent = 'One pair only. Once it is gone, it is gone.'; status.className = 'mt-3 text-sm text-gold'; }
+        else { status.textContent = `In stock (${units} pairs).`; status.className = 'mt-3 text-sm text-ivory/80'; }
+        panel.dispatchEvent(new CustomEvent('sr:product-state', { bubbles: true, detail: { product: p, variant, colour } }));
+    }
+
+    function render() {
+        const p = product;
+        brand.textContent = p.brand || 'ZAARI'; name.textContent = p.name;
+        chips.innerHTML = '';
+        if (p.grade) chips.appendChild(chip(`Grade ${p.grade}`, p.grade_label || ''));
+        if (p.preowned) chips.appendChild(chip('Pre-owned'));
+        if (p.on_sale) chips.appendChild(chip('On sale'));
+        thumbs.innerHTML = '';
+        (p.images || []).forEach((im, k) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'h-10 w-10 shrink-0 overflow-hidden border border-ivory/25 aria-[current=true]:border-gold sm:h-12 sm:w-12'; b.setAttribute('aria-label', `Photo ${k + 1} of ${p.images.length}`); const t = document.createElement('img'); t.src = im.url; t.alt = ''; t.className = 'h-full w-full object-cover'; b.appendChild(t); b.addEventListener('click', () => showImage(k)); thumbs.appendChild(b); });
+        thumbs.classList.toggle('hidden', (p.images || []).length < 2);
+        view.href = p.url;
+        showImage(0); renderDynamic();
+    }
+
+    async function refresh() {
+        if (!product) return;
+        const items = await fetchAvailability(availUrl, [product.id]);
+        if (!items.length || !product) return;
+        displays.applyAvailability(items); renderDynamic();
+    }
+
+    function open(p, from) {
+        product = p; opener = from || document.activeElement; colour = null; variant = null;
+        render();
+        card.style.visibility = 'hidden';
+        panel.classList.remove('hidden'); panel.scrollTop = 0;
+        panel.classList.remove('sr-panel-in'); void panel.offsetWidth; if (!reducedMotion) panel.classList.add('sr-panel-in');
+        live.textContent = `Showing ${p.name}, ${money(p.price)}`;
+        closeBtn.focus({ preventScroll: true });
+        clearInterval(timer); timer = setInterval(refresh, 30000); refresh();
+    }
+    function close({ release = true } = {}) {
+        if (!product) return;
+        clearInterval(timer); product = null;
+        panel.classList.add('hidden'); card.style.visibility = '';
+        if (release) nav.release();
+        if (opener && opener.focus && document.contains(opener)) opener.focus({ preventScroll: true });
+    }
+
+    listen(closeBtn, 'click', () => close());
+    listen(prev, 'click', () => showImage(idx - 1)); listen(next, 'click', () => showImage(idx + 1));
+    listen(panel, 'keydown', (e) => { if (e.key === 'ArrowLeft' && product?.images?.length > 1) { showImage(idx - 1); e.stopPropagation(); } else if (e.key === 'ArrowRight' && product?.images?.length > 1) { showImage(idx + 1); e.stopPropagation(); } });
+    const offDepart = nav.on('depart', () => close({ release: false }));
+
+    return { open, close, isOpen: () => !!product, current: () => product, selected: () => ({ variant, colour }), refresh, dispose() { clearInterval(timer); cleanups.forEach((f) => f()); offDepart(); panel.classList.add('hidden'); card.style.visibility = ''; product = null; } };
+}

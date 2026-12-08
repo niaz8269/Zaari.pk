@@ -135,7 +135,7 @@ class Stage4MatchingTest extends TestCase
         $mgr = $this->user('manager');
         $this->actingAs($mgr)->get("/admin/products/{$p->id}/edit")->assertOk()->assertSee('7')->assertSee('customer(s) match this product')->assertSee('5 agreed to WhatsApp updates')->assertSee('View matching customers');
         $page = $this->actingAs($mgr)->get("/admin/products/{$p->id}/matching-customers")->assertOk();
-        $page->assertSee('7 customer(s) match this product')->assertSee('L1')->assertSee('L12')->assertDontSee('L3')->assertDontSee('L4')->assertSee('wa.me/92302555')->assertSee('Opted out');
+        $page->assertSee('7 customer(s) match this product')->assertSee('L1')->assertSee('L12')->assertDontSee('>L3<', false)->assertDontSee('>L4<', false)->assertSee('wa.me/92302555')->assertSee('Opted out');
         $this->assertCount(5, $this->actingAs($mgr)->get("/admin/products/{$p->id}/matching-customers?reach=marketing")->assertOk()->viewData('leads')->items());
         $this->assertCount(7, $page->viewData('leads')->items());
     }

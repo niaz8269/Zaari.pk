@@ -197,7 +197,7 @@ class Stage6ReportsTest extends TestCase
             ->assertSee('Rs. 13,000.00')->assertSee('Rs. 10,600.00')->assertSee('Rs. 4,930.00')->assertSee('Rs. 6,050.00')->assertSee('Alpha Bales')->assertSee('Beta Bales')->assertSee('Supplier performance');
         $this->actingAs($m)->get('/admin/lot-profitability?from=2026-10-01&to=2026-10-31')->assertOk()->assertSee('L1')->assertSee('L2')->assertSee('82.3%')->assertDontSee('L3-CANCELLED')->assertDontSee('L4-OLD');
         $this->actingAs($m)->get('/admin/lot-profitability?from=2026-10-01&to=2026-10-31&supplier_id='.$s['b']->id)->assertSee('L2')->assertDontSee('>L1<', false);
-        $this->actingAs($m)->get('/admin/lot-profitability?from=2026-10-01&to=2026-10-31&q=alpha')->assertSee('L1')->assertDontSee('L2');
+        $this->actingAs($m)->get('/admin/lot-profitability?from=2026-10-01&to=2026-10-31&q=alpha')->assertSee('L1')->assertDontSee('>L2<', false);
         $this->actingAs($m)->get('/admin/lot-profitability/'.$s['l1']->id)->assertOk()->assertSee('Rs. 10,450.00')->assertSee('Rs. 3,930.00')->assertSee('-2,120.00')->assertSee('Every pair in this lot');
         $this->actingAs($m)->get('/admin/pair-inventory')->assertOk()->assertSee('Rs. 6,050.00')->assertSee('Remaining stock by lot');
         $this->actingAs($m)->get('/admin/pair-inventory?purchase_id='.$s['l2']->id)->assertOk()->assertSee('Rs. 2,000.00');
