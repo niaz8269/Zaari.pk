@@ -2,7 +2,7 @@
  * What can this device do? Decides the starting quality tier and whether the 3D showroom is offered at all.
  * Tiers: 'high' | 'balanced' | 'performance'. Returns { ok, tier, reason }.
  */
-export function detectCapability() {
+export function detectCapability(adminDefault = 'auto') {
     let gl = null;
     try {
         const c = document.createElement('canvas');
@@ -19,6 +19,9 @@ export function detectCapability() {
     if (coarse || small) tier = 'balanced';
     if (mem <= 3 || cores <= 3) tier = 'performance';
     if ((coarse || small) && (mem <= 4 || cores <= 4)) tier = 'performance';
+
+    // The administrator can set the starting quality for everyone; a visitor's own saved choice (below) still wins.
+    if (['high', 'balanced', 'performance'].includes(adminDefault)) tier = adminDefault;
 
     // A saved manual choice always wins (set from the in-showroom quality menu).
     try { const saved = localStorage.getItem('zs_quality'); if (['high', 'balanced', 'performance'].includes(saved)) tier = saved; } catch (e) {}

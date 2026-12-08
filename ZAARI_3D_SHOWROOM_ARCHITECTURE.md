@@ -213,3 +213,11 @@ Sound (Web Audio, synthesised, no files):
 - Admin switch: `SHOWROOM_AUDIO=false` removes the controls entirely (Stage 7 puts this in the dashboard).
 
 Measured: showroom chunk about 182 KB gzip (budget 280 KB), loader 3.0 KB. Tests: `Stage6PolishTest`. Known: on a very narrow screen the department card still sits over the lower part of the plinth display; the compact mobile card is part of Stage 8.
+
+## 18. Stage 7 status (built and tested): administration and 3D models
+
+Built: an admin module (permission `showroom`, admin and manager) with **settings** (on/off, sound on/off, entrance headline and text, big-screen text, starting quality, optional banner image), **departments** (create, edit, order, switch off, delete; rule, hand-picked or both; accent colour; ordinary-page link; 1 to 13 display places; the ten defaults are seeded), **pinning** with explicit order, **3D models** (upload, replace, hide, delete, up to eight hotspots), and a **report** (funnel, departments, products, device and quality split, showroom orders and revenue). The scene and landing page read all of this from the database; the department cache is cleared on every admin change.
+
+Model uploads are checked before storage (`GlbInspector`): `.glb` only, `glTF` header, version 2, declared length, readable description, no external references, only allowed required extensions, at least one mesh, triangle count computed from the file, size cap, texture cap. Stored under a random name with a checksum; never executed. The viewer (rotate, zoom, pan, reset, lighting presets, hotspots, keyboard) is its own small lazy chunk (about 19 KB gzip) loaded only when "View in 3D" is pressed, and exists only for products with an approved model.
+
+Verified in the browser with a test cube model (viewer opened, hotspots shown, controls present, no errors; test data removed afterwards). Tests: `Stage7AdminTest` (13), `Stage7ViewerTest` (2). Documents: `ZAARI_3D_ASSET_GUIDELINES.md`, `ZAARI_SHOWROOM_ADMIN_GUIDE.md`.

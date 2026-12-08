@@ -10,7 +10,7 @@ if (root) {
     const $ = (s) => root.querySelector(s);
     const stage = $('#sr-stage'), mount = $('#sr-canvas'), loader = $('#sr-loader'), bar = $('#sr-bar'), status = $('#sr-status'), err = $('#sr-error'), errText = $('#sr-error-text');
     const skipBtn = $('#sr-skip'), hud = $('#sr-hud'), tierEl = $('#sr-tier'), enterBtns = root.querySelectorAll('[data-sr-enter]'), unsupported = $('#sr-unsupported');
-    const cap = detectCapability();
+    const cap = detectCapability(root.dataset.quality);
     let ctl = null, opening = false;
     configure({ url: root.dataset.eventsUrl, tier: cap.tier });
     track('view');                                                              // the landing page was seen (before anything 3D is loaded)
@@ -42,7 +42,7 @@ if (root) {
         try {
             const mod = await import('./showroom/index.js');
             ctl = await mod.startShowroom({
-                root, mount, dataUrl: root.dataset.dataUrl, availUrl: root.dataset.availUrl, tier: cap.tier, coarse: !!cap.coarse, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches, wordmarkUrl: root.dataset.wordmark,
+                root, mount, dataUrl: root.dataset.dataUrl, screenText: root.dataset.screenText, availUrl: root.dataset.availUrl, tier: cap.tier, coarse: !!cap.coarse, reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches, wordmarkUrl: root.dataset.wordmark,
                 onProgress: setProgress, onError: showError,
                 onEntered: () => { skipBtn.classList.add('hidden'); hud.classList.remove('hidden'); hud.classList.add('flex'); },
             });

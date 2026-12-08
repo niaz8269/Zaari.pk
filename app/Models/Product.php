@@ -29,6 +29,7 @@ class Product extends Model
     public function collections() { return $this->belongsToMany(Collection::class)->withPivot('position'); }
     public function sizeGuide() { return $this->belongsTo(SizeGuide::class); }
     public function variants() { return $this->hasMany(ProductVariant::class); }
+    public function showroomModel() { return $this->hasOne(\App\Models\ShowroomModel::class); }
     public function images() { return $this->hasMany(ProductImage::class)->orderBy('position'); }
     public function reviews() { return $this->hasMany(Review::class); }
     public function approvedReviews() { return $this->reviews()->where('status', 'approved')->latest(); }

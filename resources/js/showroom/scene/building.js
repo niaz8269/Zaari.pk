@@ -18,7 +18,7 @@ const radialTexture = (color = '255,226,168') => {
  * `q` is the quality profile from capability.js. Returns handles for the camera rig, doors, screens and the display slots
  * that later stages fill with real products.
  */
-export function buildShowroom({ scene, q, departments, wordmark, envMap }) {
+export function buildShowroom({ scene, q, departments, wordmark, envMap, screenText }) {
     const track = { geo: new Set(), mat: new Set(), tex: new Set() };
     const G = (g) => (track.geo.add(g), g);
     const M = (m) => (track.mat.add(m), m);
@@ -103,7 +103,7 @@ export function buildShowroom({ scene, q, departments, wordmark, envMap }) {
     add(root, new THREE.BoxGeometry(HALL.w, 0.12, 0.12), brass, 0, HALL.h - 0.06, hallZ - HALL.d / 2 + 0.06);
 
     /* ---------------- Back wall digital screen ---------------- */
-    const screen = createScreen(wordmark ? wordmark.image : null); T(screen.texture);
+    const screen = createScreen(wordmark ? wordmark.image : null, screenText); T(screen.texture);
     const screenMesh = add(root, new THREE.PlaneGeometry(10.4, 3.25), M(new THREE.MeshBasicMaterial({ map: screen.texture, toneMapped: false })), 0, 3.0, hallZ - HALL.d / 2 + 0.03);
     add(root, new THREE.BoxGeometry(10.7, 3.5, 0.02), brass, 0, 3.0, hallZ - HALL.d / 2 + 0.005);      // frame sits behind the screen plane
     const screenGlow = add(root, new THREE.PlaneGeometry(15, 6.5), basic(0xc9a24a, { map: T(radialTexture('201,162,74')), additive: true, opacity: 0.1 }), 0, 3.0, hallZ - HALL.d / 2 + 0.02);

@@ -139,6 +139,25 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'staff'])->group(fun
         Route::delete('reviews/{review}', [MiscController::class, 'reviewDestroy'])->name('reviews.destroy');
     });
 
+    Route::middleware('staff:showroom')->prefix('showroom')->name('showroom.')->group(function () {
+        $a = \App\Http\Controllers\Admin\ShowroomAdminController::class; $s = \App\Http\Controllers\Admin\ShowroomSectionController::class; $m = \App\Http\Controllers\Admin\ShowroomModelController::class;
+        Route::get('/', [$a, 'settings'])->name('settings');
+        Route::put('/', [$a, 'update'])->name('update');
+        Route::get('report', [$a, 'report'])->name('report');
+        Route::get('sections', [$s, 'index'])->name('sections');
+        Route::get('sections/create', [$s, 'create'])->name('sections.create');
+        Route::post('sections', [$s, 'store'])->name('sections.store');
+        Route::get('sections/{section}/edit', [$s, 'edit'])->name('sections.edit');
+        Route::put('sections/{section}', [$s, 'update'])->name('sections.update');
+        Route::delete('sections/{section}', [$s, 'destroy'])->name('sections.destroy');
+        Route::post('sections/{section}/products', [$s, 'pin'])->name('sections.pin');
+        Route::delete('sections/{section}/products/{product:id}', [$s, 'unpin'])->name('sections.unpin');
+        Route::get('models', [$m, 'index'])->name('models');
+        Route::post('models', [$m, 'store'])->name('models.store');
+        Route::put('models/{model}', [$m, 'update'])->name('models.update');
+        Route::delete('models/{model}', [$m, 'destroy'])->name('models.destroy');
+    });
+
     Route::middleware('staff:leads_marketing')->group(function () {
         $c = \App\Http\Controllers\Admin\CampaignController::class;
         Route::get('campaigns', [$c, 'index'])->name('campaigns.index');

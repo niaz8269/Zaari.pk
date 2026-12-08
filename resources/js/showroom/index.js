@@ -17,7 +17,7 @@ import { createDust } from './fx.js';
  * Starts the virtual store inside `mount`. Loaded lazily: this file (and three + gsap) is only fetched when a visitor presses "Enter Showroom".
  * Returns a controller: { play, skipIntro, dispose, tier, nav, ... }.
  */
-export async function startShowroom({ root, mount, dataUrl, availUrl, tier = 'balanced', reducedMotion = false, coarse = false, wordmarkUrl, onProgress = () => {}, onError = () => {}, onEntered = () => {} }) {
+export async function startShowroom({ root, mount, dataUrl, availUrl, screenText, tier = 'balanced', reducedMotion = false, coarse = false, wordmarkUrl, onProgress = () => {}, onError = () => {}, onEntered = () => {} }) {
     const q = QUALITY[tier] || QUALITY.balanced;
     onProgress(0.08, 'Checking what is in stock');
     // The real stock decides which departments exist. Empty departments are never built.
@@ -52,7 +52,7 @@ export async function startShowroom({ root, mount, dataUrl, availUrl, tier = 'ba
     onProgress(0.55, 'Lighting the hall');
     await new Promise((r) => requestAnimationFrame(r));            // let the loader paint before the heavy build
 
-    const store = buildShowroom({ scene, q, departments, wordmark, envMap: env });
+    const store = buildShowroom({ scene, q, departments, wordmark, envMap: env, screenText });
     onProgress(0.9, 'Opening the doors');
 
     /* ---------------- Camera rig and navigation ---------------- */

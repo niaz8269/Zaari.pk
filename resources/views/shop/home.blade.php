@@ -61,7 +61,7 @@
                 @endforeach
             </ul>
         </div>
-        @if(config('showroom.enabled'))
+        @if(\App\Support\Showroom::enabled())
         {{-- Entrance to the virtual store: plain HTML/CSS, no 3D code is loaded here --}}
         <a href="{{ route('virtual-store') }}" class="group relative block overflow-hidden bg-ink text-ivory" aria-label="Step inside the ZAARI virtual store">
             <div class="pointer-events-none absolute inset-0" style="background: radial-gradient(55% 90% at 50% 100%, rgba(201,162,74,.28), transparent 70%), linear-gradient(180deg, #0a0b0e, #17140f);"></div>

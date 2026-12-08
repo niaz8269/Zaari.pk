@@ -88,7 +88,7 @@ export function directionTexture(lines, arrow = '←') {
 }
 
 /** The big digital wall: wordmark with a slow light sweep. Call update(time) at ~12 fps. */
-export function createScreen(wordmarkImg) {
+export function createScreen(wordmarkImg, caption = 'THE VIRTUAL STORE') {
     const [c, g] = mk(1536, 480);
     const t = tex(c);
     const draw = (time = 0) => {
@@ -100,7 +100,7 @@ export function createScreen(wordmarkImg) {
         if (wordmarkImg && wordmarkImg.width) { const w = 760; const h = w * wordmarkImg.height / wordmarkImg.width; g.drawImage(wordmarkImg, (1536 - w) / 2, 150, w, h); }
         else { g.fillStyle = '#C9A24A'; g.font = '300 150px Georgia, serif'; g.textAlign = 'center'; g.fillText('ZAARI', 768, 270); }
         g.fillStyle = 'rgba(243,238,225,.7)'; g.font = '500 30px Inter, Arial, sans-serif'; g.textAlign = 'center';
-        g.fillText('T H E   V I R T U A L   S T O R E', 768, 400);
+        g.fillText(String(caption || '').toUpperCase().split('').join(' '), 768, 400);
         t.needsUpdate = true;
     };
     draw(0);

@@ -10,6 +10,12 @@ return [
     'enabled' => (bool) env('SHOWROOM_ENABLED', true),
     'slots_per_department' => 13,          // 3 shelves x 4 places + the feature plinth
     'cache_seconds' => 60,
+    'title' => 'Step inside ZAARI.',
+    'subtitle' => 'Walk through a boutique of real, inspected pairs. Every shoe, price and size you see is live from our stock.',
+    'screen_text' => 'THE VIRTUAL STORE',
+    'quality' => 'auto',                    // auto | high | balanced | performance (the starting quality for new visitors)
+    'model_max_mb' => (int) env('SHOWROOM_MODEL_MAX_MB', 15),                  // largest 3D model upload
+    'model_max_triangles' => (int) env('SHOWROOM_MODEL_MAX_TRIANGLES', 150000),       // most triangles allowed in one model
     'audio' => (bool) env('SHOWROOM_AUDIO', true),   // offer the optional sound (always off until the visitor turns it on)
 
     'departments' => [

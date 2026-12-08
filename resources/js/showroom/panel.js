@@ -10,6 +10,8 @@ export function bindPanel({ root, nav, displays, availUrl, reducedMotion }) {
     const panel = $('#sr-panel'), closeBtn = $('#sr-p-close'), img = $('#sr-p-img'), thumbs = $('#sr-p-thumbs'), prev = $('#sr-p-prev'), next = $('#sr-p-next'), count = $('#sr-p-count');
     const brand = $('#sr-p-brand'), name = $('#sr-p-name'), price = $('#sr-p-price'), orig = $('#sr-p-orig'), chips = $('#sr-p-chips'), colours = $('#sr-p-colours'), sizes = $('#sr-p-sizes'), status = $('#sr-p-status'), view = $('#sr-p-view'), live = $('#sr-live'), card = $('#sr-card');
     const addBtn = $('#sr-p-add'), wishBtn = $('#sr-p-wish'), msg = $('#sr-p-msg'), after = $('#sr-p-after'), bagCount = $('#sr-bag-count'), bagLink = $('#sr-bag');
+    const photos = $('#sr-p-photos'), host3d = $('#sr-p-3d-host'), btn3d = $('#sr-p-3d'), bar3d = $('#sr-p-3dbar');
+    let viewer = null;
     const addUrl = root.dataset.cartAddUrl, wishUrl = root.dataset.wishlistUrl, loginUrl = root.dataset.loginUrl;
     let product = null, idx = 0, timer = null, opener = null, colour = null, variant = null, busy = false;
     const cleanups = [];
@@ -106,6 +108,34 @@ export function bindPanel({ root, nav, displays, availUrl, reducedMotion }) {
         renderDynamic();
     }
 
+    /* ---- the genuine 3D model, only for products that have one (never a photograph pretending to be 3D) ---- */
+    function closeViewer() {
+        if (viewer) { viewer.dispose(); viewer = null; }
+        host3d.classList.add('hidden'); bar3d.classList.add('hidden'); bar3d.classList.remove('flex');
+        btn3d.setAttribute('aria-pressed', 'false'); btn3d.querySelector('[data-label]').textContent = 'View in 3D';
+        count.classList.remove('hidden'); prev.classList.toggle('hidden', !((product?.images || []).length > 1)); next.classList.toggle('hidden', !((product?.images || []).length > 1));
+    }
+    async function toggleViewer() {
+        if (!product?.model) return;
+        if (viewer) { closeViewer(); return; }
+        btn3d.disabled = true; btn3d.querySelector('[data-label]').textContent = 'Loading 3D…';
+        host3d.classList.remove('hidden'); count.classList.add('hidden'); prev.classList.add('hidden'); next.classList.add('hidden');
+        try {
+            const mod = await import('./modelviewer.js');
+            const v = await mod.openModelViewer({ host: host3d, model: product.model, reducedMotion, onError: (m) => say(m, 'error') });
+            if (!v) { closeViewer(); return; }
+            if (!product) { v.dispose(); return; }
+            viewer = v; track('select', { product: product.id });
+            bar3d.classList.remove('hidden'); bar3d.classList.add('flex'); btn3d.setAttribute('aria-pressed', 'true'); btn3d.querySelector('[data-label]').textContent = 'Back to photos';
+            host3d.focus({ preventScroll: true }); live.textContent = '3D viewer open. Drag to rotate, scroll to zoom.';
+        } catch (e) { say('The 3D viewer could not be started on this device. The photographs are shown instead.', 'error'); closeViewer(); }
+        finally { btn3d.disabled = false; }
+    }
+    listen(btn3d, 'click', toggleViewer);
+    bar3d.querySelectorAll('[data-light]').forEach((b) => listen(b, 'click', () => { if (!viewer) return; viewer.setLight(b.dataset.light); bar3d.querySelectorAll('[data-light]').forEach((x) => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); }));
+    listen(bar3d.querySelector('[data-3d="reset"]'), 'click', () => viewer && viewer.reset());
+    listen(bar3d.querySelector('[data-3d="spin"]'), 'click', (e) => { if (!viewer) return; viewer.setAutoRotate(!viewer.autoRotate); e.currentTarget.setAttribute('aria-pressed', viewer.autoRotate ? 'true' : 'false'); });
+
     /* ---- shopping: the existing cart and wishlist endpoints, exactly as the normal site uses them ---- */
     async function addToBag() {
         const p = product, v = variants().find((x) => x.variant === variant);
@@ -141,6 +171,7 @@ export function bindPanel({ root, nav, displays, availUrl, reducedMotion }) {
     function open(p, from) {
         product = p; opener = from || document.activeElement; colour = null; variant = null; busy = false;
         say(''); after.classList.add('hidden'); after.classList.remove('grid');
+        closeViewer(); btn3d.classList.toggle('hidden', !p.model); btn3d.classList.toggle('inline-flex', !!p.model);
         render();
         card.style.visibility = 'hidden';
         panel.classList.remove('hidden'); panel.scrollTop = 0;
@@ -151,7 +182,7 @@ export function bindPanel({ root, nav, displays, availUrl, reducedMotion }) {
     }
     function close({ release = true } = {}) {
         if (!product) return;
-        clearInterval(timer); product = null; say('');
+        closeViewer(); clearInterval(timer); product = null; say('');
         panel.classList.add('hidden'); card.style.visibility = '';
         if (release) nav.release();
         if (opener && opener.focus && document.contains(opener)) opener.focus({ preventScroll: true });
@@ -162,5 +193,5 @@ export function bindPanel({ root, nav, displays, availUrl, reducedMotion }) {
     listen(panel, 'keydown', (e) => { if (e.key === 'ArrowLeft' && product?.images?.length > 1) { showImage(idx - 1); e.stopPropagation(); } else if (e.key === 'ArrowRight' && product?.images?.length > 1) { showImage(idx + 1); e.stopPropagation(); } });
     const offDepart = nav.on('depart', () => close({ release: false }));
 
-    return { open, close, isOpen: () => !!product, current: () => product, selected: () => ({ variant, colour }), refresh, dispose() { clearInterval(timer); cleanups.forEach((f) => f()); offDepart(); panel.classList.add('hidden'); card.style.visibility = ''; product = null; } };
+    return { open, close, isOpen: () => !!product, current: () => product, selected: () => ({ variant, colour }), refresh, dispose() { if (viewer) { viewer.dispose(); viewer = null; } clearInterval(timer); cleanups.forEach((f) => f()); offDepart(); panel.classList.add('hidden'); card.style.visibility = ''; product = null; } };
 }
