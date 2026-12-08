@@ -318,7 +318,7 @@ class Phase5Test extends TestCase
             $svc->changeStatus($o->fresh(), 'processing', null, 'packing');
             $svc->changeStatus($o->fresh(), 'shipped');
             $svc->changeStatus($o->fresh(), 'delivered');
-            $this->assertSame(['pending', 'confirmed', 'processing', 'shipped', 'delivered'], $o->histories()->orderBy('id')->pluck('status')->all());
+            $this->assertSame(['pending', 'confirmed', 'processing', 'shipped', 'delivered'], $o->histories()->reorder('id')->pluck('status')->all());
             $svc->changeStatus($o->fresh(), 'cancelled'); // delivered orders cannot be cancelled
         }
     }
