@@ -18,7 +18,7 @@ import { createMonitor } from './perf.js';
  * Starts the virtual store inside `mount`. Loaded lazily: this file (and three + gsap) is only fetched when a visitor presses "Enter Showroom".
  * Returns a controller: { play, skipIntro, dispose, tier, nav, ... }.
  */
-export async function startShowroom({ root, mount, dataUrl, availUrl, screenText, tier = 'balanced', instant = false, startAt = 0, onSlow = () => {}, reducedMotion = false, coarse = false, wordmarkUrl, onProgress = () => {}, onError = () => {}, onEntered = () => {} }) {
+export async function startShowroom({ root, mount, dataUrl, availUrl, screenText, tier = 'balanced', instant = false, startAt = 0, onSlow = () => {}, reducedMotion = false, coarse = false, wordmarkUrl, onProgress = () => {}, onError = () => {}, onLost = null, onEntered = () => {} }) {
     const q = QUALITY[tier] || QUALITY.balanced;
     onProgress(0.08, 'Checking what is in stock');
     // The real stock decides which departments exist. Empty departments are never built.
@@ -26,7 +26,10 @@ export async function startShowroom({ root, mount, dataUrl, availUrl, screenText
     if (!departments.length) throw new Error('The shelves are being restocked.');
     onProgress(0.14, 'Preparing the showroom');
 
-    const renderer = new THREE.WebGLRenderer({ antialias: q.antialias, powerPreference: tier === 'performance' ? 'low-power' : 'high-performance', alpha: false });
+    const renderer = new THREE.WebGLRenderer({
+        antialias: q.antialias && !(coarse && tier !== 'high'),                               // phones: smoother and lighter on memory (iOS Safari kills heavy WebGL pages)
+        powerPreference: coarse ? 'default' : (tier === 'performance' ? 'low-power' : 'high-performance'), alpha: false,
+    });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.dpr));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
@@ -146,7 +149,7 @@ export async function startShowroom({ root, mount, dataUrl, availUrl, screenText
     const onVis = () => { if (document.hidden) { renderer.setAnimationLoop(null); running = false; nav.stopTour(); } else if (!running) { clock.getDelta(); renderer.setAnimationLoop(frame); running = true; } };
     document.addEventListener('visibilitychange', onVis);
 
-    const lost = (e) => { e.preventDefault(); onError('The 3D view was interrupted by the device. You can reopen it or continue shopping normally.'); };
+    const lost = (e) => { e.preventDefault(); if (onLost) onLost(); else onError('The 3D view was interrupted by the device. You can reopen it or continue shopping normally.'); };
     renderer.domElement.addEventListener('webglcontextlost', lost);
 
     /* ---------------- Entrance sequence ---------------- */
@@ -200,7 +203,9 @@ export async function startShowroom({ root, mount, dataUrl, availUrl, screenText
         panel.dispose(); ui.dispose(); nav.dispose(); displays.dispose(); store.dispose();
         if (env) env.dispose(); if (pmrem) pmrem.dispose();
         if (scene.background && scene.background.dispose) scene.background.dispose();
-        renderer.dispose();
+        // give the GPU memory back at once (iOS Safari limits the total canvas memory and live contexts)
+        try { renderer.forceContextLoss(); } catch (e) {}
+        renderer.dispose(); renderer.setSize(0, 0, false);
         renderer.domElement.remove();
     };
 

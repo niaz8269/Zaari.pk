@@ -64,4 +64,21 @@ class Stage9PolishTest extends TestCase
         $this->assertStringContainsString("history.replaceState", $l);                           // a refresh or Back does not re-enter
         $this->get('/virtual-store?enter=1')->assertOk()->assertSee('Rather shop normally?');   // the landing page still works as the fallback
     }
+
+    public function test_phone_hardening_rules_from_the_ios_and_android_research(): void
+    {
+        $i = file_get_contents(resource_path('js/showroom/index.js'));
+        $this->assertStringContainsString('renderer.forceContextLoss()', $i);                    // iOS Safari limits live WebGL contexts and canvas memory
+        $this->assertStringContainsString("renderer.setSize(0, 0, false)", $i);
+        $this->assertStringContainsString("coarse ? 'default'", $i);                              // phones: no high-performance GPU request
+        $this->assertStringContainsString("antialias: q.antialias && !(coarse && tier !== 'high')", $i);
+        $this->assertStringContainsString("e.preventDefault(); if (onLost) onLost()", $i);
+        $this->assertStringContainsString('touch-none', $i);                                       // dragging the scene never scrolls the page
+        $l = file_get_contents(resource_path('js/showroom-loader.js'));
+        $this->assertStringContainsString('async function recover()', $l);
+        $this->assertStringContainsString('losses.length > 1', $l);                               // a second loss within 90 s goes one tier lighter
+        $v = file_get_contents(resource_path('views/shop/virtual-store.blade.php'));
+        $this->assertStringContainsString('overscroll-none', $v);
+        $this->assertStringContainsString('[-webkit-touch-callout:none]', $v);
+    }
 }

@@ -61,6 +61,7 @@ if (root) {
         ctl = await mod.startShowroom({
             root, mount, dataUrl: root.dataset.dataUrl, screenText: root.dataset.screenText, availUrl: root.dataset.availUrl, tier: cap.tier, coarse: !!cap.coarse, reducedMotion: reduced, wordmarkUrl: root.dataset.wordmark,
             instant, startAt, onProgress: setProgress, onError: showError,
+            onLost: () => { if (ctl) recover(); else showError('The 3D view was interrupted by the device. Please reopen it or continue shopping normally.'); },
             onEntered: () => { skipBtn.classList.add('hidden'); hud.classList.remove('hidden'); hud.classList.add('flex'); },
             onSlow: (tier) => {                                                   // the device cannot keep up: step down once, unless the visitor chose this quality themselves
                 let manual = null; try { manual = localStorage.getItem('zs_quality'); } catch (e) {}
@@ -76,6 +77,23 @@ if (root) {
         hud.classList.remove('hidden'); hud.classList.add('flex');
         if (!reduced && !instant) skipBtn.classList.remove('hidden');
         ctl.play();
+    }
+
+    /* A phone may take the 3D view away (the app was backgrounded, the screen locked, memory ran short).
+       When the visitor is back, rebuild it where they were; if that happens twice in 90 seconds, go one step lighter. */
+    let recovering = false, losses = [];
+    async function recover() {
+        if (recovering || switching) return;
+        recovering = true;
+        if (document.hidden) await new Promise((res) => { const f = () => { if (!document.hidden) { document.removeEventListener('visibilitychange', f); res(); } }; document.addEventListener('visibilitychange', f); });
+        if (!ctl) { recovering = false; return; }
+        const now = Date.now(); losses = losses.filter((t) => now - t < 90000); losses.push(now);
+        const at = ctl.nav.current; ctl.dispose(); ctl = null;
+        if (losses.length > 1) cap.tier = stepDown(cap.tier) || cap.tier;
+        loader.classList.remove('hidden'); loader.style.opacity = '1'; setProgress(0.3, 'Reconnecting the 3D view');
+        try { await launch({ instant: true, startAt: at }); say('The 3D view was refreshed after your device paused it.'); }
+        catch (e) { console.error(e); showError('The 3D view could not be restored. Please continue shopping normally.'); }
+        finally { recovering = false; }
     }
 
     async function switchTier(tier, { auto = false } = {}) {

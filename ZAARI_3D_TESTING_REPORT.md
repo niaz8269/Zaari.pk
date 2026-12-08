@@ -35,3 +35,8 @@ No physical phone, tablet, Safari/iOS or Edge was available. Use this checklist 
 
 ## Result
 Everything that can be verified on this machine passes. Real-device behaviour is unverified until the checklist above is done.
+
+## Addendum: phone hardening from research (no physical devices)
+Sources: three.js forum and WebKit bug reports on iOS Safari (context lost after backgrounding or memory pressure, canvas memory limits, high pixel ratio and antialiasing costs, canvas leaks on resize/re-create).
+Changes: contexts are released on exit and on every quality switch; phones request the default GPU preference and skip antialiasing below High; a context lost by the device (app backgrounded, screen locked) now rebuilds automatically at the visitor's current department, and a second loss within 90 seconds drops one quality step; the stage blocks rubber-band scrolling, text selection and the tap-and-hold callout.
+Verified here by forcing context loss twice with the browser's lose-context extension: recovered at the same department, one canvas only, second recovery stepped High to Balanced. Not verified on a real iPhone or Android phone.

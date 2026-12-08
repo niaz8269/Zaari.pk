@@ -63,7 +63,7 @@
     </section>
 
     {{-- Full-screen stage (hidden until Enter) --}}
-    <div id="sr-stage" class="fixed inset-0 z-[90] hidden bg-ink" role="dialog" aria-modal="true" aria-label="ZAARI virtual store" aria-hidden="true">
+    <div id="sr-stage" class="fixed inset-0 z-[90] hidden select-none overscroll-none bg-ink [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none]" role="dialog" aria-modal="true" aria-label="ZAARI virtual store" aria-hidden="true">
         <div id="sr-canvas" class="absolute inset-0"></div>
 
         <div id="sr-loader" class="absolute inset-0 flex flex-col items-center justify-center gap-5 bg-ink text-ivory">
