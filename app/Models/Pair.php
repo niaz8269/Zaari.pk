@@ -27,6 +27,8 @@ class Pair extends Model
     public function product() { return $this->belongsTo(Product::class); }
     public function variant() { return $this->belongsTo(ProductVariant::class, 'product_variant_id'); }
     public function inspector() { return $this->belongsTo(User::class, 'inspected_by'); }
+    public function sales() { return $this->hasMany(PairSale::class)->latest('id'); }
+    public function currentSale() { return $this->hasOne(PairSale::class)->whereNull('reversed_at')->latest('id'); }
     public function costEntries() { return $this->hasMany(PairCostEntry::class)->latest('id'); }
     public function photos() { return $this->hasMany(PairPhoto::class)->orderByDesc('is_primary')->orderBy('position')->orderBy('id'); }
 

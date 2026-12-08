@@ -145,6 +145,7 @@ class PairService
             if (isset($changes['selling_price']) && ($before['selling_price'] ?? null) !== $changes['selling_price']) {
                 Admin::log('pair_price', $pair, $pair->sku.': Rs. '.($before['selling_price'] ?? 'none').' to Rs. '.$changes['selling_price']);
             }
+            if ($pair->status === 'listed') app(PairListingService::class)->sync($pair->fresh('photos')); // the shop shows what the pair record says
 
             return $pair;
         });
@@ -200,6 +201,8 @@ class PairService
                 $n++;
             }
 
+            if ($pair->status === 'listed') app(PairListingService::class)->sync($pair->fresh('photos'));
+
             return $n;
         });
     }
@@ -209,6 +212,7 @@ class PairService
         DB::transaction(function () use ($pair, $photo) {
             $pair->photos()->update(['is_primary' => false]);
             $photo->update(['is_primary' => true, 'position' => 0]);
+            if ($pair->status === 'listed') app(PairListingService::class)->sync($pair->fresh('photos'));
         });
     }
 
@@ -220,6 +224,7 @@ class PairService
             \Illuminate\Support\Facades\Storage::disk('public')->delete($photo->path);
             $photo->delete();
             if ($wasPrimary) $pair->photos()->first()?->update(['is_primary' => true]);
+            if ($pair->status === 'listed') app(PairListingService::class)->sync($pair->fresh('photos'));
         });
     }
 

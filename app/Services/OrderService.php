@@ -42,10 +42,12 @@ class OrderService
         if (! isset($methods[$data['payment_method']]) || ! Setting::get($data['payment_method'].'_enabled', 0)) {
             throw new \DomainException('That payment method is not available.');
         }
-        $deductNow = Setting::get('stock_deduct_on', 'placement') === 'placement';
+        $pairSales = app(PairSaleService::class);
+        // One-of-one pairs are taken at placement whatever the stock setting says: otherwise two customers could both order the same pair.
+        $deductNow = Setting::get('stock_deduct_on', 'placement') === 'placement' || $pairSales->containsPairs(array_column($summary['lines'], 'variant_id'));
 
         try {
-        $order = DB::transaction(function () use ($data, $summary, $userId, $deductNow) {
+        $order = DB::transaction(function () use ($data, $summary, $userId, $deductNow, $pairSales) {
             $order = Order::create([
                 'number' => Order::nextNumber(),
                 'user_id' => $userId,
@@ -92,6 +94,7 @@ class OrderService
             }
 
             if ($deductNow) $this->deductStock($order, $userId);
+            $pairSales->reserveForOrder($order, $userId); // inside the order transaction: pair and order stay consistent
 
             if ($summary['coupon']) {
                 $coupon = Coupon::where('code', $summary['coupon'])->lockForUpdate()->first();
@@ -175,7 +178,10 @@ class OrderService
     public function restoreStock(Order $order, ?int $userId = null, string $type = 'cancel_restore'): void
     {
         if (! $order->stock_deducted) return;
+        $pairSales = app(PairSaleService::class);
         foreach ($order->items as $item) {
+            // A returned pair goes to inspection (PairSaleService), never straight back into stock.
+            if ($type === 'return_restock' && $pairSales->isPairVariant($item->product_variant_id)) continue;
             if ($item->product_variant_id && ProductVariant::whereKey($item->product_variant_id)->exists()) {
                 $this->inventory->adjust($item->product_variant_id, $item->quantity, $type, $order->number, $userId, 'Order '.$order->status);
                 $item->product?->decrement('sold_count', min($item->quantity, (int) $item->product->sold_count));
@@ -250,6 +256,10 @@ class OrderService
             $stockOn = Setting::get('stock_deduct_on', 'placement');
             if ($status === 'confirmed' && ! $order->stock_deducted) $this->deductStock($order, $userId);
             if (in_array($status, ['cancelled', 'returned'], true)) $this->restoreStock($order, $userId, $status === 'cancelled' ? 'cancel_restore' : 'return_restock');
+            $pairSales = app(PairSaleService::class);
+            if ($status === 'cancelled') $pairSales->releaseForOrder($order, $userId);
+            if ($status === 'returned') $pairSales->returnForOrder($order, $userId, 'Order '.$order->number.' returned');
+            if ($status === 'delivered') $pairSales->markSold($order, $userId);
 
             $updates = ['status' => $status];
             if ($status === 'delivered') {

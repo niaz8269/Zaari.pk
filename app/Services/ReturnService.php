@@ -72,6 +72,11 @@ class ReturnService
 
             if ($data['status'] === 'completed' && $return->status !== 'completed') {
                 foreach ($return->items()->with('orderItem')->get() as $it) {
+                    $pairSales = app(PairSaleService::class);
+                    if ($pair = ($it->orderItem->product_variant_id ? \App\Models\Pair::where('product_variant_id', $it->orderItem->product_variant_id)->first() : null)) {
+                        $pairSales->returnPair($pair, 'Return '.$return->number.' completed', $userId); // inspected before it can be sold again
+                        continue;
+                    }
                     if ($restock && $it->orderItem->product_variant_id) {
                         $this->inventory->adjust($it->orderItem->product_variant_id, $it->quantity, 'return_restock', $return->number, $userId, 'Return/exchange restock');
                     }

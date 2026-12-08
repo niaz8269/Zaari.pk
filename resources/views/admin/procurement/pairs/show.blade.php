@@ -67,7 +67,7 @@
             <input name="note" class="field !py-2" placeholder="Note (required for unsellable or rejected)" maxlength="255"><button class="btn-dark !px-4 !py-2">Change status</button>@error('status')<p class="err">{{ $message }}</p>@enderror @error('note')<p class="err">{{ $message }}</p>@enderror</form>
         @endif
     </section>
-    @if($money)@include('admin.procurement.pairs._ledger')@endif
+    @if($money)@include('admin.procurement.pairs._storefront')@include('admin.procurement.pairs._ledger')@endif
     <section class="border border-line bg-white p-5 text-sm"><h2 class="text-xl font-display">History</h2>
         <ol class="mt-3 space-y-3">@foreach($pair->histories as $h)<li><p class="font-medium">{{ $labels[$h->to_status][0] ?? $h->to_status }}</p><p class="text-xs text-mute">{{ $h->created_at?->format('d M Y H:i') }}{{ $h->user ? ' · '.$h->user->name : '' }}@if($h->from_status) · from {{ $labels[$h->from_status][0] ?? $h->from_status }}@endif</p>@if($h->note)<p class="text-xs">{{ $h->note }}</p>@endif</li>@endforeach</ol></section>
 </aside>
