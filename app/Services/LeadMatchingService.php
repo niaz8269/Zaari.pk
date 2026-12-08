@@ -20,7 +20,7 @@ class LeadMatchingService
     /** What the product looks like to the matcher. */
     public function profile(Product $product): array
     {
-        $product->loadMissing(['categories', 'variants.optionValues.type']);
+        $product->loadMissing(['category.parent.parent', 'categories.parent', 'variants.optionValues.type']);
         $pair = Pair::where('product_id', $product->id)->first();
         $inStock = $product->variants->where('is_active', true)->filter(fn ($v) => $v->stock > 0);
 
@@ -39,10 +39,14 @@ class LeadMatchingService
         $brand = array_key_exists($slug, config('leads.brands')) && $slug !== 'other' ? $slug : null;
 
         // Categories
+        // The admin form stores one main category (category_id); older data may also use the many-to-many list. Parents count too ("Men" > "Sneakers").
         $cats = [];
-        foreach ($product->categories as $c) {
-            $hay = Str::lower($c->name.' '.$c->slug);
-            foreach (config('leads.category_keywords') as $key => $words) foreach ($words as $w) if (str_contains($hay, $w)) { $cats[] = $key; break; }
+        $nodes = collect([$product->category])->merge($product->categories)->filter();
+        foreach ($nodes as $c) {
+            for ($depth = 0; $c && $depth < 4; $depth++, $c = $c->parent) {
+                $hay = Str::lower($c->name.' '.$c->slug);
+                foreach (config('leads.category_keywords') as $key => $words) foreach ($words as $w) if (str_contains($hay, $w)) { $cats[] = $key; break; }
+            }
         }
         if ($pair?->shoe_type) $cats = array_merge($cats, config("leads.shoe_type_categories.{$pair->shoe_type}", []));
 
