@@ -110,6 +110,119 @@ class PairService
         });
     }
 
+    /** Fields staff on the floor may edit; money fields need the procurement permission. */
+    public const IDENTITY_FIELDS = ['brand', 'model', 'shoe_type', 'size', 'size_system', 'colour', 'grade', 'defects', 'inspection_notes'];
+
+    public const MONEY_FIELDS = ['estimated_value', 'selling_price'];
+
+    /** A pair that is reserved or sold is part of an order: its description and price are frozen (notes can still be added). */
+    public function isFrozen(Pair $pair): bool
+    {
+        return in_array($pair->status, ['reserved', 'sold'], true);
+    }
+
+    /**
+     * Edit a pair's description, inspection result and (with the permission) prices.
+     *
+     * @param  array<string,mixed>  $data  already validated
+     */
+    public function update(Pair $pair, array $data, bool $canPrice, ?int $userId): Pair
+    {
+        return DB::transaction(function () use ($pair, $data, $canPrice, $userId) {
+            $pair = Pair::whereKey($pair->id)->lockForUpdate()->firstOrFail();
+            $allowed = self::IDENTITY_FIELDS;
+            if ($canPrice) $allowed = array_merge($allowed, self::MONEY_FIELDS);
+            if ($this->isFrozen($pair)) $allowed = ['inspection_notes']; // an order depends on the rest
+            $changes = array_intersect_key($data, array_flip($allowed));
+            foreach (['brand', 'model', 'shoe_type', 'colour', 'defects', 'inspection_notes', 'grade', 'size'] as $f) {
+                if (array_key_exists($f, $changes)) $changes[$f] = filled($changes[$f]) ? trim((string) $changes[$f]) : null;
+            }
+            if (array_key_exists('estimated_value', $changes)) $changes['estimated_value'] = filled($changes['estimated_value']) ? \App\Support\Money::round($changes['estimated_value']) : null;
+            if (array_key_exists('selling_price', $changes)) $changes['selling_price'] = filled($changes['selling_price']) ? (int) $changes['selling_price'] : null;
+
+            $before = $pair->only(array_keys($changes));
+            $pair->update($changes);
+            if (isset($changes['selling_price']) && ($before['selling_price'] ?? null) !== $changes['selling_price']) {
+                Admin::log('pair_price', $pair, $pair->sku.': Rs. '.($before['selling_price'] ?? 'none').' to Rs. '.$changes['selling_price']);
+            }
+
+            return $pair;
+        });
+    }
+
+    /**
+     * Finish an inspection in one step: record the grade, defects and notes, then move the pair to the outcome.
+     * The outcome must be one of sellable, requires_cleaning, requires_repair, unsellable.
+     */
+    public function inspect(Pair $pair, array $data, string $outcome, ?int $userId): Pair
+    {
+        if (! in_array($outcome, ['sellable', 'requires_cleaning', 'requires_repair', 'unsellable'], true)) {
+            throw ValidationException::withMessages(['outcome' => 'Choose sellable, requires cleaning, requires repair or unsellable.']);
+        }
+
+        return DB::transaction(function () use ($pair, $data, $outcome, $userId) {
+            $pair = $this->update($pair, $data, false, $userId);
+            if ($pair->status === 'received' || $pair->status === 'awaiting_sorting') $pair = $this->transition($pair, 'awaiting_inspection', 'Inspection started', $userId);
+            $note = trim((string) ($data['inspection_notes'] ?? '')) ?: ($outcome === 'sellable' ? 'Passed inspection' : null);
+
+            return $this->transition($pair, $outcome, $note, $userId);
+        });
+    }
+
+    /** Set the same values on many pairs. Pairs that are reserved or sold are skipped. Returns [updated, skipped]. */
+    public function bulkEdit(array $ids, array $values, bool $canPrice, ?int $userId): array
+    {
+        $allowed = array_merge(['grade', 'shoe_type', 'size_system', 'colour'], $canPrice ? self::MONEY_FIELDS : []);
+        $values = array_filter(array_intersect_key($values, array_flip($allowed)), fn ($v) => filled($v));
+        $updated = 0; $skipped = 0;
+        foreach (Pair::whereIn('id', $ids)->orderBy('id')->get() as $pair) {
+            if ($this->isFrozen($pair) || ! $values) { $skipped++; continue; }
+            $this->update($pair, $values, $canPrice, $userId);
+            $updated++;
+        }
+        if ($updated) Admin::log('pairs_bulk_edit', null, $updated.' pair(s): '.collect($values)->map(fn ($v, $k) => "$k=$v")->implode(', '));
+
+        return [$updated, $skipped];
+    }
+
+    /** Add photographs (public disk, resized and re-encoded when GD is present). The first photo becomes the primary one. */
+    public function addPhotos(Pair $pair, array $files, ?int $userId): int
+    {
+        $existing = $pair->photos()->count();
+        if ($existing + count($files) > 12) throw ValidationException::withMessages(['photos' => 'A pair can have at most 12 photographs ('.$existing.' already uploaded).']);
+        if ($this->isFrozen($pair)) throw ValidationException::withMessages(['photos' => 'This pair is part of an order; its photographs are frozen.']);
+
+        return DB::transaction(function () use ($pair, $files, $userId, $existing) {
+            $n = 0;
+            foreach ($files as $i => $file) {
+                $path = \App\Support\ImageService::store($file, 'pairs/'.$pair->id);
+                $pair->photos()->create(['path' => $path, 'position' => $existing + $i, 'is_primary' => $existing === 0 && $i === 0, 'uploaded_by' => $userId]);
+                $n++;
+            }
+
+            return $n;
+        });
+    }
+
+    public function setPrimaryPhoto(Pair $pair, \App\Models\PairPhoto $photo): void
+    {
+        DB::transaction(function () use ($pair, $photo) {
+            $pair->photos()->update(['is_primary' => false]);
+            $photo->update(['is_primary' => true, 'position' => 0]);
+        });
+    }
+
+    public function deletePhoto(Pair $pair, \App\Models\PairPhoto $photo): void
+    {
+        if ($this->isFrozen($pair)) throw ValidationException::withMessages(['photos' => 'This pair is part of an order; its photographs are frozen.']);
+        DB::transaction(function () use ($pair, $photo) {
+            $wasPrimary = $photo->is_primary;
+            \Illuminate\Support\Facades\Storage::disk('public')->delete($photo->path);
+            $photo->delete();
+            if ($wasPrimary) $pair->photos()->first()?->update(['is_primary' => true]);
+        });
+    }
+
     /** Bale status follows its pairs: expected, received (counted), sorting (some pairs registered or unsorted), sorted (all registered and past sorting). */
     public function refreshBale(Bale $bale): void
     {

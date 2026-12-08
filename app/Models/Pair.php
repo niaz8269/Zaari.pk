@@ -27,6 +27,13 @@ class Pair extends Model
     public function product() { return $this->belongsTo(Product::class); }
     public function variant() { return $this->belongsTo(ProductVariant::class, 'product_variant_id'); }
     public function inspector() { return $this->belongsTo(User::class, 'inspected_by'); }
+    public function photos() { return $this->hasMany(PairPhoto::class)->orderByDesc('is_primary')->orderBy('position')->orderBy('id'); }
+
+    /** The photo shown first (the one marked primary, else the first uploaded). */
+    public function getPrimaryPhotoAttribute(): ?PairPhoto
+    {
+        return $this->photos->first();
+    }
 
     /** "Nike Air Max 90", or "Unbranded sneaker" when brand and model are unknown. */
     public function getDisplayNameAttribute(): string

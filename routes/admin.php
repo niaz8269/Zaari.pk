@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\InventoryController;
 use App\Http\Controllers\Admin\MiscController;
 use App\Http\Controllers\Admin\OrderController;
 use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\Admin\PairController;
 use App\Http\Controllers\Admin\PurchaseController;
 use App\Http\Controllers\Admin\ReceivingController;
 use App\Http\Controllers\Admin\SortingController;
@@ -65,6 +66,16 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'staff'])->group(fun
         Route::get('sorting', [SortingController::class, 'sorting'])->name('sorting.index');
         Route::get('inspection', [SortingController::class, 'inspection'])->name('inspection.index');
         Route::post('pairs/bulk-status', [SortingController::class, 'bulk'])->name('pairs.bulk');
+        Route::get('pairs', [PairController::class, 'index'])->name('pairs.index');
+        Route::get('pairs/export', [PairController::class, 'export'])->name('pairs.export');
+        Route::post('pairs/bulk-edit', [PairController::class, 'bulkEdit'])->name('pairs.bulk-edit');
+        Route::get('pairs/{pair}', [PairController::class, 'show'])->name('pairs.show');
+        Route::put('pairs/{pair}', [PairController::class, 'update'])->name('pairs.update');
+        Route::post('pairs/{pair}/inspect', [PairController::class, 'inspect'])->name('pairs.inspect');
+        Route::post('pairs/{pair}/status', [PairController::class, 'status'])->name('pairs.status');
+        Route::post('pairs/{pair}/photos', [PairController::class, 'storePhotos'])->name('pairs.photos.store');
+        Route::post('pairs/{pair}/photos/{photo}/primary', [PairController::class, 'primaryPhoto'])->name('pairs.photos.primary');
+        Route::delete('pairs/{pair}/photos/{photo}', [PairController::class, 'destroyPhoto'])->name('pairs.photos.destroy');
     });
 
     Route::middleware('staff:inventory')->group(function () {

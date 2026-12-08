@@ -25,6 +25,7 @@
         ['Receiving', 'admin.receiving.index', [], 'sorting'],
         ['Sorting', 'admin.sorting.index', [], 'sorting'],
         ['Inspection', 'admin.inspection.index', [], 'sorting'],
+        ['Individual pairs', 'admin.pairs.index', [], 'sorting'],
         ['Categories', 'admin.resource.index', ['categories'], 'products'],
         ['Collections', 'admin.resource.index', ['collections'], 'marketing'],
         ['Options & sizes', 'admin.resource.index', ['option-values'], 'products'],
