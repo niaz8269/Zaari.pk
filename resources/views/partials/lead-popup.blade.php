@@ -5,18 +5,18 @@
         'ft' => \Illuminate\Support\Facades\Crypt::encryptString((string) time()),
     ];
 @endphp
-<div x-data="leadPopup(@js($lp))" x-cloak @keydown.escape.window="close()" x-show="open" class="fixed inset-0 z-[70] flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-labelledby="lead-title">
+<div x-data="leadPopup(@js($lp))" x-cloak @keydown.escape.window="close()" x-show="open" class="fixed inset-0 z-[70] flex items-center justify-center p-4 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="lead-title">
     <div class="absolute inset-0 bg-ink/60 backdrop-blur-[2px]" x-show="open" x-transition.opacity.duration.400ms @click="close()"></div>
 
     <div x-ref="panel" x-show="open"
-         x-transition:enter="transition ease-out duration-500" x-transition:enter-start="translate-y-8 opacity-0 sm:translate-y-4 sm:scale-[.97]" x-transition:enter-end="translate-y-0 opacity-100 sm:scale-100"
+         x-transition:enter="transition ease-out duration-500" x-transition:enter-start="translate-y-4 scale-[.96] opacity-0" x-transition:enter-end="translate-y-0 scale-100 opacity-100"
          x-transition:leave="transition ease-in duration-250" x-transition:leave-start="translate-y-0 opacity-100" x-transition:leave-end="translate-y-6 opacity-0"
-         class="relative max-h-[92vh] w-full overflow-y-auto overscroll-contain bg-ivory shadow-2xl sm:max-w-[520px]" style="border-top:3px solid var(--color-gold)">
+         class="relative max-h-[min(86dvh,640px)] w-full max-w-[400px] overflow-y-auto overscroll-contain rounded-sm bg-ivory shadow-2xl sm:max-h-[90dvh] sm:max-w-[520px]" style="border-top:3px solid var(--color-gold)">
         <button type="button" @click="close()" aria-label="Close" class="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center text-mute hover:text-ink">
             <svg viewBox="0 0 24 24" class="h-5 w-5 fill-none stroke-current" stroke-width="1.6"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
 
-        <div class="px-6 pb-7 pt-9 sm:px-9">
+        <div class="px-5 pb-5 pt-8 sm:px-9 sm:pb-7 sm:pt-9">
             {{-- Thank-you --}}
             <div x-show="done" class="py-10 text-center">
                 <p class="eyebrow">Welcome</p>
@@ -27,10 +27,10 @@
 
             <form x-show="!done" @submit.prevent="step === 1 ? next() : submit()" novalidate autocomplete="on">
                 <p class="eyebrow">ZAARI Community</p>
-                <h2 id="lead-title" class="mt-2 text-[26px] leading-[1.1] sm:text-[34px]">Your Next Favourite Pair Starts Here.</h2>
-                <p class="mt-3 text-sm leading-6 text-mute">Join the ZAARI community and get first access to exclusive thrifted footwear, fresh arrivals and special deals.</p>
+                <h2 id="lead-title" class="mt-2 text-[22px] leading-[1.12] sm:text-[34px]">Your Next Favourite Pair Starts Here.</h2>
+                <p class="mt-2 text-[13px] leading-5 text-mute sm:mt-3 sm:text-sm sm:leading-6" :class="step === 2 && 'hidden sm:block'">Join the ZAARI community and get first access to exclusive thrifted footwear, fresh arrivals and special deals.</p>
 
-                <div class="mt-5 flex items-center gap-2 text-[11px] uppercase tracking-[.18em] text-mute" aria-hidden="true">
+                <div class="mt-3 flex sm:mt-5 items-center gap-2 text-[11px] uppercase tracking-[.18em] text-mute" aria-hidden="true">
                     <span class="whitespace-nowrap text-ink" x-text="step === 1 ? 'Step 1 of 2 · About you' : 'Step 2 of 2 · Your taste'"></span><span class="h-px flex-1 bg-line"></span>
                 </div>
 
@@ -38,7 +38,7 @@
                 <div class="absolute -left-[9999px]" aria-hidden="true"><label>Website <input type="text" name="website" x-model="f.website" tabindex="-1" autocomplete="off"></label></div>
 
                 {{-- STEP 1 --}}
-                <div x-show="step === 1" class="mt-5 space-y-4">
+                <div x-show="step === 1" class="mt-3 space-y-3 sm:mt-5 sm:space-y-4">
                     <div>
                         <label class="label" for="lp-name">Full name</label>
                         <input id="lp-name" x-ref="first" x-model="f.name" type="text" class="field" autocomplete="name" maxlength="120" required>
@@ -75,7 +75,7 @@
                 </div>
 
                 {{-- STEP 2 --}}
-                <div x-show="step === 2" class="mt-5 space-y-5">
+                <div x-show="step === 2" class="mt-3 space-y-4 sm:mt-5 sm:space-y-5">
                     <div>
                         <span class="label">What are you looking for? <span class="normal-case tracking-normal">(pick any)</span></span>
                         <div class="flex flex-wrap gap-2">
