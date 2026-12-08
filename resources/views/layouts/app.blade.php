@@ -53,7 +53,7 @@
     @include('partials.cart-drawer')
     @include('partials.search')
     @include('partials.quickview')
-    @if(request()->routeIs('home') && ! request()->cookie('zaari_lead') && ! request()->cookie('zaari_lead_x')) @include('partials.lead-popup') @endif
+    @if(request()->routeIs('home') && ! request()->cookie('zaari_lead')) @include('partials.lead-popup') @endif
 
     <a href="{{ wa_link('Hello ZAARI, I need help with ') }}" target="_blank" rel="noopener" aria-label="Chat with us on WhatsApp"
        class="wa-fab fixed bottom-4 right-4 z-30 flex h-11 w-11 items-center lg:bottom-5 lg:right-5 lg:h-12 lg:w-12 justify-center rounded-full bg-[#25D366] text-white shadow-lg transition hover:scale-105">

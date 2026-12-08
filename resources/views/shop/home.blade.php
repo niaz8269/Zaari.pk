@@ -18,13 +18,18 @@
                 <div class="absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/55 to-ink/10 lg:bg-gradient-to-r lg:from-ink/80 lg:via-ink/40 lg:to-transparent"></div>
                 <div class="container-z relative py-14 lg:py-0">
                     <div class="hero-copy max-w-xl text-ivory">
-                        @if($h->eyebrow)<p class="eyebrow !text-gold">{{ $h->eyebrow }}</p>@endif
+                        @if($h->eyebrow)<p class="eyebrow flex items-center gap-3 !text-gold"><span class="h-px w-8 bg-gold" aria-hidden="true"></span>{{ $h->eyebrow }}</p>@endif
                         <{{ $n ? 'h2' : 'h1' }} data-split class="mt-4 text-5xl leading-[1.02] sm:text-6xl lg:text-7xl">{{ $h->title }}</{{ $n ? 'h2' : 'h1' }}>
                         @if($h->subtitle)<p class="mt-5 max-w-md text-base leading-7 text-ivory/85">{{ $h->subtitle }}</p>@endif
-                        <div class="mt-8 flex flex-wrap gap-3">
-                            @if($h->link)<a href="{{ url($h->link) }}" class="btn-gold">{{ $h->cta_label ?: 'Shop now' }}</a>@endif
-                            <a href="{{ route('shop') }}" class="btn border border-ivory text-ivory hover:bg-ivory hover:text-ink">Shop all</a>
+                        <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+                            @if($h->link)<a href="{{ url($h->link) }}" class="btn-gold group gap-3 shadow-lg shadow-black/20">{{ $h->cta_label ?: 'Shop now' }}<svg viewBox="0 0 20 20" class="h-4 w-4 fill-none stroke-current transition-transform duration-300 group-hover:translate-x-1" stroke-width="1.6" aria-hidden="true"><path d="M4 10h12m-4-4 4 4-4 4"/></svg></a>@endif
+                            <a href="{{ route('shop') }}" class="link-u text-[12px] font-medium uppercase tracking-[.2em] text-ivory">Shop all</a>
                         </div>
+                        @unless(request()->cookie('zaari_lead'))
+                        <button type="button" @click="$dispatch('lead-open')" class="mt-6 inline-flex max-w-[16rem] items-center gap-3 text-left text-[11px] leading-5 uppercase tracking-[.18em] text-ivory/80 transition hover:text-gold sm:max-w-none">
+                            <span class="h-px w-6 shrink-0 bg-gold"></span>Get first access to new arrivals
+                        </button>
+                        @endunless
                     </div>
                 </div>
                 @if($h->image && $h->image_mobile)
@@ -36,6 +41,7 @@
             @endforeach
             <a href="#after-hero" class="scroll-cue absolute bottom-6 right-10 hidden text-[10px] uppercase tracking-[.3em] text-ivory/70 lg:block">Scroll</a>
             @if($hero->count() > 1)
+            <p class="pointer-events-none absolute bottom-4 left-4 text-[11px] tabular-nums tracking-[.3em] text-ivory/70 sm:left-6 lg:left-10" aria-hidden="true"><span class="text-ivory" x-text="String(i + 1).padStart(2, '0')"></span> / {{ str_pad((string) $hero->count(), 2, '0', STR_PAD_LEFT) }}</p>
             <div class="absolute inset-x-0 bottom-1 flex justify-center gap-1">
                 @foreach($hero as $n => $h)
                 <button type="button" @click="go({{ $n }})" class="group/dot flex h-11 items-center px-1" :aria-current="i === {{ $n }}" aria-label="Show slide {{ $n + 1 }}"><span class="hero-dot block h-0.5" :class="i === {{ $n }} ? 'w-10 bg-gold' : 'w-6 bg-ivory/50'"></span></button>
@@ -44,6 +50,17 @@
             @endif
         </section>
         <div id="after-hero" class="scroll-mt-24"></div>
+        <div class="border-b border-line bg-ivory">
+            <ul class="container-z grid grid-cols-2 divide-x divide-line text-center sm:grid-cols-4">
+                @foreach([['Nationwide delivery', 'Across Pakistan', 'M3 7h11v9H3zM14 10h4l3 3v3h-7zM7 19a1.5 1.5 0 1 0 0-.01M17 19a1.5 1.5 0 1 0 0-.01'], ['Cash on delivery', 'Pay when it arrives', 'M3 8h18v10H3zM3 11h18M7 15h3'], ['Easy size exchange', setting('exchange_window_days', 7).' days to swap', 'M4 9h13l-3-3M20 15H7l3 3'], ['WhatsApp support', 'Chat with us anytime', 'M4 5h16v11H9l-5 4z']] as [$t, $sub, $icon])
+                <li class="px-3 py-4 sm:py-5">
+                    <svg viewBox="0 0 24 24" class="mx-auto h-5 w-5 fill-none stroke-gold-deep" stroke-width="1.4" aria-hidden="true"><path d="{{ $icon }}"/></svg>
+                    <p class="mt-1.5 text-[11px] font-medium uppercase tracking-[.16em]">{{ $t }}</p>
+                    <p class="mt-0.5 text-xs text-mute">{{ $sub }}</p>
+                </li>
+                @endforeach
+            </ul>
+        </div>
         @endif
         @break
 

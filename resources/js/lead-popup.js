@@ -14,7 +14,7 @@ Alpine.data('leadPopup', (cfg) => ({
     init() {
         // Never during a session that already saw it, after a dismissal in the last N days, or after joining.
         try { if (sessionStorage.getItem('zl_shown')) return; } catch (e) {}
-        if (store.get('zl_done')) return;
+        if (store.get('zl_done') || document.cookie.includes('zaari_lead_x=')) return;
         const dismissed = Number(store.get('zl_dismissed') || 0);
         if (dismissed && Date.now() - dismissed < cfg.dismissDays * DAY) return;
         this.tries = 0;
@@ -32,6 +32,13 @@ Alpine.data('leadPopup', (cfg) => ({
     tryOpen() {
         if (this.busyElsewhere()) { if (++this.tries < 6) setTimeout(() => this.tryOpen(), 2500); return; }
         try { sessionStorage.setItem('zl_shown', '1'); } catch (e) {}
+        this.open = true;
+        document.body.classList.add('overflow-hidden');
+        this.$nextTick(() => this.$refs.first?.focus());
+    },
+    // Opened on purpose (the "get first access" link): ignore the dismissal timer.
+    openNow() {
+        if (this.open || this.done) return;
         this.open = true;
         document.body.classList.add('overflow-hidden');
         this.$nextTick(() => this.$refs.first?.focus());

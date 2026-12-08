@@ -47,6 +47,12 @@
 @utility label {
     @apply mb-1.5 block text-xs font-medium uppercase tracking-wider text-mute;
 }
+.lp-card .field { transition: border-color .2s, box-shadow .2s; }
+.lp-card .field:focus { border-color: var(--color-gold-deep); box-shadow: 0 0 0 3px rgb(169 130 53 / .16); }
+.lp-tick circle { stroke-dasharray: 152; stroke-dashoffset: 152; animation: lp-draw .6s ease-out .1s forwards; }
+.lp-tick path { stroke-dasharray: 44; stroke-dashoffset: 44; animation: lp-draw .4s ease-out .6s forwards; }
+@keyframes lp-draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .lp-tick circle, .lp-tick path { animation: none; stroke-dashoffset: 0; } }
 @utility lp-label {
     @apply mb-1 block text-[10.5px] font-medium uppercase tracking-wider text-mute;
 }

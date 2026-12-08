@@ -161,11 +161,23 @@ class Stage1CaptureTest extends TestCase
         $this->assertNotNull(Lead::first());
     }
 
+    public function test_joined_visitors_never_see_the_popup_or_the_link(): void
+    {
+        \App\Models\HomepageSection::create(['type' => 'hero', 'position' => 1, 'is_active' => true]);
+        \App\Models\Banner::create(['placement' => 'hero', 'title' => 'Fresh arrivals', 'link' => '/shop', 'is_active' => true]);
+        $this->withUnencryptedCookie('zaari_lead', '1')->get('/')->assertOk()->assertDontSee('Your Next Favourite Pair Starts Here.', false)->assertDontSee('Get first access to new arrivals');
+    }
+
     public function test_popup_appears_only_on_home_for_new_visitors(): void
     {
         $this->get('/')->assertOk()->assertSee('Your Next Favourite Pair Starts Here.', false)->assertSee('Join ZAARI &amp; Get First Access', false)->assertSee('name="website"', false);
-        $this->withUnencryptedCookie('zaari_lead', '1')->get('/')->assertOk()->assertDontSee('Your Next Favourite Pair Starts Here.', false);
-        $this->withUnencryptedCookie('zaari_lead_x', '1')->get('/')->assertOk()->assertDontSee('Your Next Favourite Pair Starts Here.', false);
+        \App\Models\HomepageSection::create(['type' => 'hero', 'position' => 1, 'is_active' => true]);
+        \App\Models\Banner::create(['placement' => 'hero', 'title' => 'Fresh arrivals', 'link' => '/shop', 'cta_label' => 'Shop now', 'is_active' => true]);
+        $this->get('/')->assertOk()->assertSee('Nationwide delivery')->assertSee('Cash on delivery')->assertSee('Easy size exchange')->assertDontSee('</span> / 01', false);
+        \App\Models\Banner::create(['placement' => 'hero', 'title' => 'Second slide', 'is_active' => true, 'position' => 2]);
+        $this->get('/')->assertSee('</span> / 02', false);
+        // Dismissed visitors keep the manual "first access" link (auto-open is suppressed in the browser), joined visitors get neither.
+        $this->withUnencryptedCookie('zaari_lead_x', '1')->get('/')->assertOk()->assertSee('Get first access to new arrivals');
         foreach (['/shop', '/cart', '/checkout', '/login', '/register', '/page/privacy-policy'] as $u) $this->get($u)->assertDontSee('Your Next Favourite Pair Starts Here.', false);
         $this->get('/admin')->assertRedirect();
     }
