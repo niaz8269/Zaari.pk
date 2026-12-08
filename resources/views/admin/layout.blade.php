@@ -37,6 +37,7 @@
         ['Size guides', 'admin.resource.index', ['size-guides'], 'products'],
         ['Customers', 'admin.customers.index', [], 'customers'],
         ['Customer leads', 'admin.leads.index', [], 'leads'],
+        ['Lead segments', 'admin.lead-segments.index', [], 'leads'],
         ['Reviews', 'admin.reviews', [], 'reviews'],
         ['Coupons', 'admin.resource.index', ['coupons'], 'marketing'],
         ['Banners', 'admin.resource.index', ['banners'], 'marketing'],

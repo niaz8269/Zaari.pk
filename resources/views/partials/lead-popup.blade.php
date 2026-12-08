@@ -11,7 +11,7 @@
     <div x-ref="panel" x-show="open"
          x-transition:enter="transition ease-out duration-500" x-transition:enter-start="translate-y-4 scale-[.96] opacity-0" x-transition:enter-end="translate-y-0 scale-100 opacity-100"
          x-transition:leave="transition ease-in duration-250" x-transition:leave-start="translate-y-0 opacity-100" x-transition:leave-end="translate-y-6 opacity-0"
-         class="relative max-h-[min(86dvh,640px)] w-full max-w-[400px] overflow-y-auto overscroll-contain rounded-sm bg-ivory shadow-2xl sm:max-h-[90dvh] sm:max-w-[520px]" style="border-top:3px solid var(--color-gold)">
+         class="relative w-full max-w-[400px] rounded-sm bg-ivory shadow-2xl sm:max-w-[520px]" style="border-top:3px solid var(--color-gold)">
         <button type="button" @click="close()" aria-label="Close" class="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center text-mute hover:text-ink">
             <svg viewBox="0 0 24 24" class="h-5 w-5 fill-none stroke-current" stroke-width="1.6"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
@@ -75,23 +75,21 @@
                 </div>
 
                 {{-- STEP 2 --}}
-                <div x-show="step === 2" class="mt-3 space-y-4 sm:mt-5 sm:space-y-5">
-                    <div>
-                        <span class="label">What are you looking for? <span class="normal-case tracking-normal">(pick any)</span></span>
-                        <div class="flex flex-wrap gap-2">
-                            @foreach($cfg['categories'] as $k => $l)
-                                <button type="button" @click="toggle('categories','{{ $k }}')" :aria-pressed="has('categories','{{ $k }}')" :class="has('categories','{{ $k }}') ? 'border-ink bg-ink text-ivory' : 'border-line bg-white hover:border-ink'" class="border px-3 py-1.5 text-[13px] transition-colors">{{ $l }}</button>
+                <div x-show="step === 2" class="mt-3 space-y-3 sm:mt-5 sm:space-y-4">
+                    @foreach([['categories', 'What are you looking for?', 'Select categories (optional)', $cfg['categories']], ['brands', 'Favourite brands', 'Select brands (optional)', $cfg['brands']]] as [$list, $title, $placeholder, $opts])
+                    <div class="relative" x-data="{ o: false }" @click.outside="o = false" @keydown.escape.stop="o = false">
+                        <span class="label">{{ $title }}</span>
+                        <button type="button" @click="o = !o" :aria-expanded="o" class="field flex items-center justify-between text-left">
+                            <span class="truncate" :class="f.{{ $list }}.length ? 'text-ink' : 'text-mute'" x-text="f.{{ $list }}.length ? f.{{ $list }}.map(k => ({{ \Illuminate\Support\Js::from($opts) }})[k]).join(', ') : '{{ $placeholder }}'"></span>
+                            <svg viewBox="0 0 20 20" class="ml-2 h-4 w-4 shrink-0 fill-none stroke-current transition-transform" :class="o && 'rotate-180'" stroke-width="1.6"><path d="M5 8l5 5 5-5"/></svg>
+                        </button>
+                        <div x-show="o" x-cloak x-transition.opacity.duration.150ms class="absolute inset-x-0 z-20 mt-1 grid grid-cols-2 gap-x-2 gap-y-0.5 border border-line bg-white p-2 shadow-lg">
+                            @foreach($opts as $k => $l)
+                                <label class="flex cursor-pointer items-center gap-2 px-1.5 py-1.5 text-[13px] hover:bg-ivory"><input type="checkbox" :checked="has('{{ $list }}','{{ $k }}')" @change="toggle('{{ $list }}','{{ $k }}')" class="h-4 w-4 shrink-0 accent-[#7A5A18]"><span class="leading-tight">{{ $l }}</span></label>
                             @endforeach
                         </div>
                     </div>
-                    <div>
-                        <span class="label">Favourite brands</span>
-                        <div class="flex flex-wrap gap-2">
-                            @foreach($cfg['brands'] as $k => $l)
-                                <button type="button" @click="toggle('brands','{{ $k }}')" :aria-pressed="has('brands','{{ $k }}')" :class="has('brands','{{ $k }}') ? 'border-ink bg-ink text-ivory' : 'border-line bg-white hover:border-ink'" class="border px-3 py-1.5 text-[13px] transition-colors">{{ $l }}</button>
-                            @endforeach
-                        </div>
-                    </div>
+                    @endforeach
                     <div>
                         <label class="label" for="lp-budget">Shopping budget</label>
                         <select id="lp-budget" x-model="f.budget_band" class="field">
