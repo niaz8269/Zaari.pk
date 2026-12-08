@@ -48,8 +48,8 @@ class Stage6PolishTest extends TestCase
         $i = file_get_contents(resource_path('js/showroom/index.js'));
         $this->assertStringContainsString("q.detail === 'full' && !reducedMotion", $i);            // dust: high quality only, never with reduced motion
         $this->assertStringContainsString('store.fx.setLightLevel(1)', $i);                        // reduced motion: lights simply on
-        $this->assertStringContainsString('displays.reveal({ instant: reducedMotion })', $i);
-        $this->assertStringContainsString('if (reducedMotion)', $i);
+        $this->assertStringContainsString('displays.reveal({ instant: reducedMotion || instant })', $i);
+        $this->assertStringContainsString('if (reducedMotion || instant)', $i);
         $d = file_get_contents(resource_path('js/showroom/displays.js'));
         $this->assertStringContainsString('if (instant || reducedMotion)', $d);
         $this->assertStringContainsString('if (reducedMotion) return;', $d);                       // no selection pulse

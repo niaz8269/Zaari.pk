@@ -77,7 +77,8 @@ export function createDisplays({ scene, store, departments, q, quality, reducedM
     const items = [];                                         // every display
     const byBay = store.bays.map(() => []);
     const live = { photosFor: new Set() };
-    const pxPerCard = { shelf: q.dpr >= 2 ? 384 : 320, plinth: q.dpr >= 2 ? 512 : 384 };
+    // texture sizes follow the quality tier: less memory and bandwidth on phones and in Performance mode
+    const pxPerCard = q.detail === 'full' ? { shelf: 384, plinth: 512 } : q.detail === 'reduced' ? { shelf: 320, plinth: 384 } : { shelf: 256, plinth: 320 };
     let disposed = false;
 
     /* ---- build one display per product (text-only card first, photo later) ---- */

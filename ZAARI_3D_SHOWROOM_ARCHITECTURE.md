@@ -221,3 +221,11 @@ Built: an admin module (permission `showroom`, admin and manager) with **setting
 Model uploads are checked before storage (`GlbInspector`): `.glb` only, `glTF` header, version 2, declared length, readable description, no external references, only allowed required extensions, at least one mesh, triangle count computed from the file, size cap, texture cap. Stored under a random name with a checksum; never executed. The viewer (rotate, zoom, pan, reset, lighting presets, hotspots, keyboard) is its own small lazy chunk (about 19 KB gzip) loaded only when "View in 3D" is pressed, and exists only for products with an approved model.
 
 Verified in the browser with a test cube model (viewer opened, hotspots shown, controls present, no errors; test data removed afterwards). Tests: `Stage7AdminTest` (13), `Stage7ViewerTest` (2). Documents: `ZAARI_3D_ASSET_GUIDELINES.md`, `ZAARI_SHOWROOM_ADMIN_GUIDE.md`.
+
+## 19. Stage 8 status: optimisation (done)
+- `perf.js` frame-time watchdog with automatic one-step quality reduction; manual choice always wins.
+- Quality menu in the HUD switches tiers in place (scene disposed and rebuilt at the current waypoint).
+- Idle throttle (24 FPS after 4 s without input on Balanced/Performance), hidden-tab pause.
+- Data Saver / slow-connection handling, retry-lighter path, compact mobile section card.
+- Budgets enforced by `tests/Feature/Showroom/Stage8OptimiseTest.php`; measurements in `ZAARI_3D_PERFORMANCE_REPORT.md`.
+- Not covered: physical-device testing (Stage 9 checklist).

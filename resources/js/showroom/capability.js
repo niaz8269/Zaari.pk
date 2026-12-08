@@ -20,16 +20,26 @@ export function detectCapability(adminDefault = 'auto') {
     if (mem <= 3 || cores <= 3) tier = 'performance';
     if ((coarse || small) && (mem <= 4 || cores <= 4)) tier = 'performance';
 
+    // A visitor on Data Saver or a very slow connection starts light.
+    const conn = navigator.connection || {};
+    const saveData = !!conn.saveData, slow = ['slow-2g', '2g', '3g'].includes(conn.effectiveType);
+    if (saveData && tier !== 'performance') tier = 'performance';
+
     // The administrator can set the starting quality for everyone; a visitor's own saved choice (below) still wins.
     if (['high', 'balanced', 'performance'].includes(adminDefault)) tier = adminDefault;
 
-    // A saved manual choice always wins (set from the in-showroom quality menu).
-    try { const saved = localStorage.getItem('zs_quality'); if (['high', 'balanced', 'performance'].includes(saved)) tier = saved; } catch (e) {}
+    // An earlier automatic step-down (the device struggled) is remembered, and a visitor's own choice always wins.
+    try {
+        const auto = localStorage.getItem('zs_quality_auto'); if (['balanced', 'performance'].includes(auto) && rank(auto) < rank(tier)) tier = auto;
+        const saved = localStorage.getItem('zs_quality'); if (['high', 'balanced', 'performance'].includes(saved)) tier = saved;
+    } catch (e) {}
 
     const ext = gl.getExtension('WEBGL_lose_context'); ext && ext.loseContext();
 
-    return { ok: true, tier, reason: null, coarse };
+    return { ok: true, tier, reason: null, coarse, saveData, slow };
 }
+
+const rank = (t) => ({ performance: 0, balanced: 1, high: 2 }[t]);
 
 export const QUALITY = {
     high:        { dpr: 2,    envMap: true,  lights: 'full',    screens: true,  detail: 'full',    fpsCap: 0,  antialias: true,  products: 13 },

@@ -23,6 +23,7 @@
                 <a href="{{ route('collections.index') }}" class="btn border border-ivory/70 text-ivory hover:bg-ivory hover:text-ink">Explore Collections</a>
                 <a href="{{ route('shop') }}" class="btn text-ivory/80 hover:text-gold">Continue Shopping</a>
             </div>
+            <p id="sr-slow" class="mx-auto mt-6 hidden max-w-md text-sm text-gold" role="status"></p>
             <p id="sr-unsupported" class="mx-auto mt-6 hidden max-w-md text-sm text-gold" role="status"></p>
             @unless(count($departments))<p class="mt-6 max-w-md text-sm text-gold" role="status">The showroom shelves are being restocked. Please browse the normal shop in the meantime.</p>@endunless
             <p class="mt-6 text-xs uppercase tracking-[.2em] text-ivory/50">Optional. The normal shop is always available.</p>
@@ -56,13 +57,24 @@
 
         <div id="sr-error" class="absolute inset-0 hidden flex-col items-center justify-center gap-5 bg-ink px-6 text-center text-ivory">
             <p id="sr-error-text" class="max-w-md text-sm leading-6"></p>
-            <div class="flex gap-3"><a href="{{ route('shop') }}" class="btn-gold">Continue Shopping</a><button type="button" data-sr-exit class="btn border border-ivory/60 text-ivory">Back</button></div>
+            <div class="flex flex-wrap justify-center gap-3"><button type="button" id="sr-retry" class="btn-line hidden !border-ivory/60 !text-ivory hover:!bg-ivory hover:!text-ink">Try again, lighter</button><a href="{{ route('shop') }}" class="btn-gold">Continue Shopping</a><button type="button" data-sr-exit class="btn border border-ivory/60 text-ivory">Back</button></div>
         </div>
 
         <div id="sr-hud" class="pointer-events-none absolute inset-x-0 top-0 hidden items-start justify-between p-3 sm:p-5">
             <a href="{{ route('home') }}" class="pointer-events-auto"><img src="{{ asset('brand/zaari-wordmark-white.svg') }}" alt="ZAARI home" class="h-5 w-auto opacity-90"></a>
             <div class="pointer-events-auto flex items-center gap-2">
-                <span id="sr-tier" class="hidden text-[10px] uppercase tracking-[.2em] text-ivory/60 sm:inline"></span>
+                <div class="relative">
+                    <button type="button" id="sr-quality" class="flex h-9 items-center gap-1.5 border border-ivory/40 bg-ink/50 px-2.5 text-[10px] uppercase tracking-[.14em] text-ivory backdrop-blur hover:bg-ivory hover:text-ink" aria-haspopup="true" aria-expanded="false" aria-label="Change quality">
+                        <svg viewBox="0 0 24 24" class="h-[16px] w-[16px] fill-none stroke-current" stroke-width="1.6" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span id="sr-tier" class="hidden lg:inline"></span>
+                    </button>
+                    <div id="sr-qmenu" class="absolute right-0 top-11 z-30 hidden w-64 border border-ivory/20 bg-ink/95 p-1.5 text-ivory shadow-2xl backdrop-blur" role="menu" aria-label="Quality">
+                        <p class="px-3 pb-1 pt-2 text-[10px] uppercase tracking-[.2em] text-ivory/50">Quality</p>
+                        @foreach([['high', 'High', 'Best visuals. For computers and recent phones.'], ['balanced', 'Balanced', 'Smooth on most devices.'], ['performance', 'Performance mode', 'Lightest 3D. Cooler and kinder to batteries.']] as [$k, $n, $d])
+                        <button type="button" role="menuitemradio" data-tier="{{ $k }}" aria-checked="false" class="block w-full px-3 py-2 text-left transition hover:bg-ivory/10 focus-visible:bg-ivory/10"><span class="block text-sm">{{ $n }}</span><span class="block text-[11px] text-ivory/60">{{ $d }}</span></button>
+                        @endforeach
+                        <a href="{{ route('shop') }}" role="menuitem" class="mt-1 block border-t border-ivory/10 px-3 py-2 text-sm hover:bg-ivory/10"><span class="block">Traditional 2D shopping</span><span class="block text-[11px] text-ivory/60">Leave the 3D view and use the normal shop.</span></a>
+                    </div>
+                </div>
                 <a href="{{ route('shop') }}" class="hidden border border-ivory/40 bg-ink/50 px-3 py-2 text-[11px] uppercase tracking-[.16em] text-ivory backdrop-blur hover:bg-ivory hover:text-ink md:inline-block">Normal shop</a>
                 @if(\App\Support\Showroom::audio())
                 <label class="sr-only" for="sr-vol">Volume</label>
@@ -83,6 +95,7 @@
 
         {{-- Announcements for screen readers, and the hover label for rings --}}
         <div id="sr-live" class="sr-only" role="status" aria-live="polite"></div>
+        <div id="sr-toast" class="pointer-events-none absolute left-1/2 top-16 z-30 hidden w-[min(26rem,calc(100vw-1.5rem))] -translate-x-1/2 border border-gold/50 bg-ink/90 px-4 py-2.5 text-center text-xs leading-5 text-ivory backdrop-blur" aria-hidden="true"></div>
         <div id="sr-tip" class="pointer-events-none fixed z-[95] hidden border border-gold/50 bg-ink/90 px-2.5 py-1 text-[11px] uppercase tracking-[.14em] text-ivory"></div>
 
         {{-- Product panel: real photos, price, sizes and live availability (filled from the database) --}}
@@ -124,11 +137,11 @@
         </aside>
 
         {{-- Section card: what you are looking at, with a link to the ordinary page --}}
-        <aside id="sr-card" class="pointer-events-none absolute bottom-[5.25rem] left-3 hidden max-w-[17.5rem] border-l-2 border-gold bg-ink/75 p-4 text-ivory backdrop-blur-sm transition-opacity duration-300 sm:bottom-24 sm:left-6 sm:max-w-xs" aria-label="Current department">
+        <aside id="sr-card" class="pointer-events-none absolute bottom-[5.25rem] left-3 hidden max-w-[12.5rem] border-l-2 border-gold bg-ink/75 p-2.5 text-ivory backdrop-blur-sm transition-opacity duration-300 sm:bottom-24 sm:left-6 sm:max-w-xs sm:p-4" aria-label="Current department">
             <p id="sr-card-count" class="text-[10px] uppercase tracking-[.22em] text-gold"></p>
-            <h2 id="sr-card-title" class="mt-1 text-3xl leading-none"></h2>
-            <p id="sr-card-tag" class="mt-2 text-xs leading-5 text-ivory/75"></p>
-            <a id="sr-card-link" href="#" class="pointer-events-auto mt-3 hidden items-center gap-2 text-[11px] uppercase tracking-[.16em] text-gold hover:text-ivory"><span></span><svg viewBox="0 0 20 20" class="h-3.5 w-3.5 fill-none stroke-current" stroke-width="1.6" aria-hidden="true"><path d="M4 10h12m-4-4 4 4-4 4"/></svg></a>
+            <h2 id="sr-card-title" class="mt-0.5 text-xl leading-none sm:mt-1 sm:text-3xl"></h2>
+            <p id="sr-card-tag" class="mt-2 hidden text-xs leading-5 text-ivory/75 sm:block"></p>
+            <a id="sr-card-link" href="#" class="pointer-events-auto mt-2 hidden items-center gap-2 text-[10px] uppercase tracking-[.14em] text-gold hover:text-ivory sm:mt-3 sm:text-[11px] sm:tracking-[.16em]"><span></span><svg viewBox="0 0 20 20" class="h-3.5 w-3.5 fill-none stroke-current" stroke-width="1.6" aria-hidden="true"><path d="M4 10h12m-4-4 4 4-4 4"/></svg></a>
         </aside>
 
         {{-- Department menu with floor plan --}}

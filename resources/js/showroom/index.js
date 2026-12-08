@@ -12,12 +12,13 @@ import { fetchShowroomData, fetchAvailability } from './data.js';
 import { track } from './analytics.js';
 import { createAudio } from './audio.js';
 import { createDust } from './fx.js';
+import { createMonitor } from './perf.js';
 
 /**
  * Starts the virtual store inside `mount`. Loaded lazily: this file (and three + gsap) is only fetched when a visitor presses "Enter Showroom".
  * Returns a controller: { play, skipIntro, dispose, tier, nav, ... }.
  */
-export async function startShowroom({ root, mount, dataUrl, availUrl, screenText, tier = 'balanced', reducedMotion = false, coarse = false, wordmarkUrl, onProgress = () => {}, onError = () => {}, onEntered = () => {} }) {
+export async function startShowroom({ root, mount, dataUrl, availUrl, screenText, tier = 'balanced', instant = false, startAt = 0, onSlow = () => {}, reducedMotion = false, coarse = false, wordmarkUrl, onProgress = () => {}, onError = () => {}, onEntered = () => {} }) {
     const q = QUALITY[tier] || QUALITY.balanced;
     onProgress(0.08, 'Checking what is in stock');
     // The real stock decides which departments exist. Empty departments are never built.
@@ -56,7 +57,7 @@ export async function startShowroom({ root, mount, dataUrl, availUrl, screenText
     onProgress(0.9, 'Opening the doors');
 
     /* ---------------- Camera rig and navigation ---------------- */
-    if (!reducedMotion) { store.fx.setLightLevel(0.2); if (store.fx.signMat) store.fx.signMat.opacity = 0; }      // dark until the entrance switches the building on
+    if (!reducedMotion && !instant) { store.fx.setLightLevel(0.2); if (store.fx.signMat) store.fx.signMat.opacity = 0; }      // dark until the entrance switches the building on
     const rig = { pos: new THREE.Vector3(0, 1.65, 28), look: new THREE.Vector3(0, 3.6, HALL.front) };
     const target = new THREE.Vector3();
     const displays = createDisplays({ scene, store, departments, q, quality: q, reducedMotion });
@@ -123,11 +124,19 @@ export async function startShowroom({ root, mount, dataUrl, availUrl, screenText
     const ro = new ResizeObserver(resize); ro.observe(mount); resize();
 
     /* ---------------- Render loop ---------------- */
+    // Battery and heat: when nothing is moving or being touched for a few seconds, lighter tiers drop to 24 fps. Any input wakes it at once.
+    let lastInput = performance.now(), enteredAt = 0; const wake = () => { lastInput = performance.now(); };
+    for (const ev of ['pointermove', 'pointerdown', 'wheel', 'touchstart']) mount.addEventListener(ev, wake, { passive: true });
+    document.addEventListener('keydown', wake);
+    const monitor = createMonitor();                                  // steps quality down once if the device cannot keep up
     const clock = new THREE.Clock(); let time = 0, last = 0, running = true;
     const frame = () => {
         const dt = Math.min(clock.getDelta(), 0.1); time += dt;
-        if (q.fpsCap && (performance.now() - last) < 1000 / q.fpsCap - 2) return;
+        const idle = tier !== 'high' && entered && !nav.busy && !panel.isOpen() && (performance.now() - lastInput) > 4000;
+        const cap = q.fpsCap || (idle ? 24 : 0);
+        if (cap && (performance.now() - last) < 1000 / cap - 2) return;
         last = performance.now();
+        if (entered && !idle && !document.hidden && performance.now() - enteredAt > 3000 && monitor.push(dt)) onSlow(tier);
         store.update(time, dt, reducedMotion); nav.update(time); displays.update(time, reducedMotion); if (dust) dust.update(time, dt);
         camera.position.copy(rig.pos);
         camera.lookAt(nav.active ? nav.lookTarget(target, dt) : rig.look);
@@ -148,11 +157,13 @@ export async function startShowroom({ root, mount, dataUrl, availUrl, screenText
 
     const final = nav.waypoints[0];
     let tl = null, entered = false;
-    const enterHall = () => { if (entered) return; entered = true; nav.activate(); displays.reveal({ instant: reducedMotion }); ui.entered(); onEntered(); };
+    const enterHall = () => { if (entered) return; entered = true; enteredAt = performance.now(); wake(); nav.activate(); displays.reveal({ instant: reducedMotion || instant }); ui.entered(); onEntered(); };
 
     const play = () => {
-        if (reducedMotion) {
-            store.fx.setLightLevel(1); rig.pos.copy(final.pos); rig.look.copy(final.look); open.v = 1; applyDoors(); enterHall(); return;
+        if (reducedMotion || instant) {
+            store.fx.setLightLevel(1); rig.pos.copy(final.pos); rig.look.copy(final.look); open.v = 1; applyDoors(); enterHall();
+            if (startAt > 0) nav.goTo(startAt, { instant: true });                    // a quality switch puts you back where you were
+            return;
         }
         // the building switches on: sign first, then the hall lights, then the chime as the doors open
         const lightObj = { v: 0.2 }; store.fx.setLightLevel(0.2); if (store.fx.signMat) store.fx.signMat.opacity = 0;
@@ -178,6 +189,8 @@ export async function startShowroom({ root, mount, dataUrl, availUrl, screenText
     };
 
     const dispose = () => {
+        for (const ev of ['pointermove', 'pointerdown', 'wheel', 'touchstart']) mount.removeEventListener(ev, wake);
+        document.removeEventListener('keydown', wake);
         if (tl) tl.kill();
         renderer.setAnimationLoop(null);
         document.removeEventListener('visibilitychange', onVis);
