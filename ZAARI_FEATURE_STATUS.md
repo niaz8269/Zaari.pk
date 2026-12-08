@@ -3,7 +3,7 @@
 Date: 2026-12-08. Companion to `ZAARI_FUNCTIONALITY_AUDIT.md` (the "before" record).
 Rule used throughout: a feature is marked **Verified** only after it was exercised successfully, by an automated test, a live HTTP request, or a real browser. Anything not exercised is listed under limitations.
 
-**Where this has been run:** local development site and automated tests (42 tests). These changes are **not deployed** to zaari.pk yet.
+**Where this has been run:** local development site and automated tests (42 tests). **Deployed to zaari.pk on 2026-12-08** (commit `253c45e`): live smoke test passed (all public pages 200, typo search works, login no longer blocked after 14 cart actions, HTTP redirects to HTTPS, both migrations applied). The email, checkout and admin flows were exercised locally only; place one real COD order after loading your real catalogue.
 
 ## 1. Result summary
 
@@ -96,7 +96,7 @@ Product, variant, stock and SKU management with bulk edit and CSV; inventory mov
 
 ## 5. Production readiness: recommendations
 
-**Before the next deploy (code is ready, needs your go-ahead):** the shared rate-limit bug and the profile crash exist on the live site now. Deploying this phase fixes both. The two new migrations (phone clean-up, order columns) are safe: they add columns and rewrite phone formatting only.
+**Done:** the shared rate-limit bug and the profile crash are fixed on the live site. The two new migrations (phone clean-up, order columns) are safe: they add columns and rewrite phone formatting only.
 
 **Before real customers:**
 1. Replace the demo products and photos; set real phone, WhatsApp and bank details in Settings.
