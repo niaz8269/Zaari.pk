@@ -8,7 +8,7 @@ const store = {
 const setCookie = (name, days) => { document.cookie = `${name}=1; max-age=${days * 86400}; path=/; SameSite=Lax${location.protocol === 'https:' ? '; Secure' : ''}`; };
 
 Alpine.data('leadPopup', (cfg) => ({
-    open: false, step: 1, busy: false, done: false, errors: {}, message: '',
+    open: false, busy: false, done: false, errors: {}, message: '',
     f: { name: '', country: 'PK', phone: '', gender: '', size_uk: '', categories: [], brands: [], budget_band: '', contact_consent: false, marketing_consent: false, website: '' },
 
     init() {
@@ -26,7 +26,8 @@ Alpine.data('leadPopup', (cfg) => ({
         const a = document.activeElement;
         const typing = a && a !== document.body && ['INPUT', 'TEXTAREA', 'SELECT'].includes(a.tagName) && !this.$root.contains(a);
         const ui = Alpine.store('ui');
-        return typing || ui.cartOpen || ui.searchOpen || ui.menuOpen || document.body.classList.contains('overflow-hidden');
+        const intro = document.documentElement.classList.contains('intro'); // the logo animation on the first home visit
+        return typing || intro || ui.cartOpen || ui.searchOpen || ui.menuOpen || document.body.classList.contains('overflow-hidden');
     },
     tryOpen() {
         if (this.busyElsewhere()) { if (++this.tries < 6) setTimeout(() => this.tryOpen(), 2500); return; }
@@ -44,20 +45,21 @@ Alpine.data('leadPopup', (cfg) => ({
     toggle(list, v) { const i = this.f[list].indexOf(v); i < 0 ? this.f[list].push(v) : this.f[list].splice(i, 1); },
     has(list, v) { return this.f[list].includes(v); },
 
-    next() {
-        this.errors = {};
-        if (this.f.name.trim().length < 2) this.errors.name = ['Please enter your name.'];
-        if (this.f.phone.replace(/\D/g, '').length < 7) this.errors.phone = ['Please enter your WhatsApp number.'];
-        if (!this.f.size_uk) this.errors.size_uk = ['Please choose your usual shoe size.'];
-        if (Object.keys(this.errors).length) return;
-        this.step = 2;
-        this.$nextTick(() => this.$refs.panel?.scrollTo({ top: 0 }));
+    // Quick checks so people get instant feedback; the server validates everything again.
+    check() {
+        const e = {};
+        if (this.f.name.trim().length < 2) e.name = ['Please enter your name.'];
+        if (this.f.phone.replace(/\D/g, '').length < 7) e.phone = ['Please enter your WhatsApp number.'];
+        if (!this.f.size_uk) e.size_uk = ['Please choose your usual shoe size.'];
+        if (!this.f.contact_consent) e.contact_consent = ['Please tick the box so we can reply to you about your enquiry.'];
+        return e;
     },
 
     async submit() {
         if (this.busy) return;
-        if (!this.f.contact_consent) { this.errors = { contact_consent: ['Please tick the box so we can reply to you about your enquiry.'] }; return; }
-        this.busy = true; this.errors = {}; this.message = '';
+        this.errors = this.check();
+        if (Object.keys(this.errors).length) { this.message = 'Please check the highlighted fields.'; return; }
+        this.busy = true; this.message = '';
         const q = new URLSearchParams(location.search);
         try {
             await window.zaari.post('/leads', {
@@ -70,7 +72,6 @@ Alpine.data('leadPopup', (cfg) => ({
         } catch (e) {
             this.errors = e.json?.errors || {};
             this.message = e.status === 422 ? 'Please check the highlighted fields.' : e.message;
-            if (this.errors.name || this.errors.phone || this.errors.size_uk) this.step = 1;
         } finally { this.busy = false; }
     },
 }));

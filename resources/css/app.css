@@ -47,6 +47,9 @@
 @utility label {
     @apply mb-1.5 block text-xs font-medium uppercase tracking-wider text-mute;
 }
+@utility lp-label {
+    @apply mb-1 block text-[10.5px] font-medium uppercase tracking-wider text-mute;
+}
 @utility eyebrow {
     @apply text-[11px] font-medium uppercase tracking-[.22em] text-gold-deep;
 }
