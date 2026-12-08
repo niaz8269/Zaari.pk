@@ -1,0 +1,65 @@
+@import 'tailwindcss';
+@import './motion.css';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+@theme {
+    --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --font-serif: 'Cormorant Garamond', 'Times New Roman', Georgia, serif;
+
+    --color-ivory: #F5F2E9;
+    --color-beige: #E8E0D1;
+    --color-gold: #A98235;
+    --color-gold-deep: #7A5A18;
+    --color-ink: #171717;
+    --color-charcoal: #292929;
+    --color-mute: #6B665C;
+    --color-line: #DDD5C4;
+    --color-sale: #9B2C2C;
+    --color-ok: #2F6B3F;
+}
+
+@layer base {
+    html { scroll-behavior: smooth; }
+    body { @apply bg-ivory text-ink font-sans antialiased; }
+    h1, h2, h3, .font-display { font-family: var(--font-serif); font-weight: 500; letter-spacing: .01em; }
+    [x-cloak] { display: none !important; }
+    :focus-visible { outline: 2px solid var(--color-gold-deep); outline-offset: 2px; }
+    ::selection { background: var(--color-gold); color: white; }
+}
+
+@utility btn {
+    @apply inline-flex items-center justify-center gap-2 px-7 py-3.5 text-[13px] font-medium uppercase tracking-[.14em] transition-colors disabled:opacity-40 disabled:cursor-not-allowed;
+}
+@utility btn-dark {
+    @apply inline-flex items-center justify-center gap-2 px-7 py-3.5 text-[13px] font-medium uppercase tracking-[.14em] transition-colors disabled:opacity-40 disabled:cursor-not-allowed bg-ink text-ivory hover:bg-charcoal;
+}
+@utility btn-gold {
+    @apply inline-flex items-center justify-center gap-2 px-7 py-3.5 text-[13px] font-medium uppercase tracking-[.14em] transition-colors disabled:opacity-40 disabled:cursor-not-allowed bg-gold-deep text-white hover:bg-ink;
+}
+@utility btn-line {
+    @apply inline-flex items-center justify-center gap-2 px-7 py-3.5 text-[13px] font-medium uppercase tracking-[.14em] transition-colors disabled:opacity-40 disabled:cursor-not-allowed border border-ink text-ink hover:bg-ink hover:text-ivory;
+}
+@utility field {
+    @apply w-full border border-line bg-white px-4 py-3 text-sm placeholder:text-mute focus:border-ink focus:outline-none;
+}
+@utility label {
+    @apply mb-1.5 block text-xs font-medium uppercase tracking-wider text-mute;
+}
+@utility eyebrow {
+    @apply text-[11px] font-medium uppercase tracking-[.22em] text-gold-deep;
+}
+@utility container-z {
+    @apply mx-auto w-full max-w-[1360px] px-4 sm:px-6 lg:px-10;
+}
+@utility err {
+    @apply mt-1 text-xs text-sale;
+}
+@utility prose-z {
+    @apply text-[15px] leading-7 text-charcoal;
+    & h2 { @apply mt-8 mb-3 text-2xl; }
+    & p { @apply mb-4; }
+    & ul { @apply mb-4 list-disc pl-5; }
+    & a { @apply text-gold-deep underline; }
+}

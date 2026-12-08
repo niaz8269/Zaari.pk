@@ -1,0 +1,90 @@
+<?php
+
+use App\Http\Controllers\Admin\CustomerController;
+use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\InventoryController;
+use App\Http\Controllers\Admin\MiscController;
+use App\Http\Controllers\Admin\OrderController;
+use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\Admin\ResourceController;
+use App\Http\Controllers\Admin\ReturnController;
+use App\Http\Controllers\Admin\SettingsController;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('admin')->name('admin.')->middleware(['auth', 'staff'])->group(function () {
+    Route::get('/', [DashboardController::class, 'index'])->name('dashboard')->middleware('staff:dashboard');
+
+    Route::middleware('staff:products')->group(function () {
+        Route::get('products', [ProductController::class, 'index'])->name('products.index');
+        Route::get('products/create', [ProductController::class, 'create'])->name('products.create');
+        Route::post('products', [ProductController::class, 'store'])->name('products.store');
+        Route::post('products/bulk', [ProductController::class, 'bulk'])->name('products.bulk');
+        Route::get('products/export', [ProductController::class, 'export'])->name('products.export');
+        Route::get('products/import', [ProductController::class, 'importForm'])->name('products.import');
+        Route::post('products/import', [ProductController::class, 'import'])->name('products.import.run');
+        Route::get('products/template', [ProductController::class, 'template'])->name('products.template');
+        Route::get('products/{id}/edit', [ProductController::class, 'edit'])->name('products.edit');
+        Route::put('products/{id}', [ProductController::class, 'update'])->name('products.update');
+        Route::delete('products/{id}', [ProductController::class, 'destroy'])->name('products.destroy');
+    });
+
+    Route::middleware('staff:inventory')->group(function () {
+        Route::get('inventory', [InventoryController::class, 'index'])->name('inventory.index');
+        Route::post('inventory/bulk', [InventoryController::class, 'bulk'])->name('inventory.bulk');
+        Route::get('inventory/history', [InventoryController::class, 'history'])->name('inventory.history');
+        Route::get('inventory/export', [InventoryController::class, 'export'])->name('inventory.export');
+        Route::post('inventory/{variant}/adjust', [InventoryController::class, 'adjust'])->name('inventory.adjust');
+    });
+
+    Route::middleware('staff:orders')->group(function () {
+        Route::get('orders', [OrderController::class, 'index'])->name('orders.index');
+        Route::get('orders/export', [OrderController::class, 'export'])->name('orders.export');
+        Route::get('orders/{order}', [OrderController::class, 'show'])->name('orders.show');
+        Route::put('orders/{order}', [OrderController::class, 'update'])->name('orders.update');
+        Route::post('orders/{order}/payment', [OrderController::class, 'payment'])->name('orders.payment');
+        Route::get('orders/{order}/proof', [OrderController::class, 'proof'])->name('orders.proof');
+        Route::get('orders/{order}/invoice', [OrderController::class, 'invoice'])->name('orders.invoice');
+    });
+
+    Route::middleware('staff:returns')->group(function () {
+        Route::get('returns', [ReturnController::class, 'index'])->name('returns.index');
+        Route::get('returns/{return}', [ReturnController::class, 'show'])->name('returns.show');
+        Route::put('returns/{return}', [ReturnController::class, 'update'])->name('returns.update');
+        Route::get('returns/{return}/photo/{n}', [ReturnController::class, 'photo'])->name('returns.photo');
+    });
+
+    Route::middleware('staff:customers')->group(function () {
+        Route::get('customers', [CustomerController::class, 'index'])->name('customers.index');
+        Route::get('customers/{user}', [CustomerController::class, 'show'])->name('customers.show');
+        Route::put('customers/{user}', [CustomerController::class, 'update'])->name('customers.update');
+    });
+
+    Route::middleware('staff:reviews')->group(function () {
+        Route::get('reviews', [MiscController::class, 'reviews'])->name('reviews');
+        Route::put('reviews/{review}', [MiscController::class, 'reviewUpdate'])->name('reviews.update');
+        Route::delete('reviews/{review}', [MiscController::class, 'reviewDestroy'])->name('reviews.destroy');
+    });
+
+    Route::middleware('staff:marketing')->group(function () {
+        Route::get('subscribers', [MiscController::class, 'subscribers'])->name('subscribers');
+        Route::get('subscribers/export', [MiscController::class, 'subscribersExport'])->name('subscribers.export');
+        Route::get('carts', [MiscController::class, 'carts'])->name('carts');
+    });
+
+    Route::middleware('staff:settings')->group(function () {
+        Route::get('settings', [SettingsController::class, 'edit'])->name('settings');
+        Route::put('settings', [SettingsController::class, 'update'])->name('settings.update');
+        Route::get('staff', [MiscController::class, 'users'])->name('users');
+        Route::post('staff', [MiscController::class, 'userStore'])->name('users.store');
+        Route::put('staff/{user}', [MiscController::class, 'userUpdate'])->name('users.update');
+        Route::get('activity', [MiscController::class, 'activity'])->name('activity');
+    });
+
+    // Generic CRUD (permission checked per resource from config)
+    Route::get('r/{key}', [ResourceController::class, 'index'])->name('resource.index');
+    Route::get('r/{key}/create', [ResourceController::class, 'create'])->name('resource.create');
+    Route::post('r/{key}', [ResourceController::class, 'store'])->name('resource.store');
+    Route::get('r/{key}/{id}/edit', [ResourceController::class, 'edit'])->name('resource.edit');
+    Route::put('r/{key}/{id}', [ResourceController::class, 'update'])->name('resource.update');
+    Route::delete('r/{key}/{id}', [ResourceController::class, 'destroy'])->name('resource.destroy');
+});
