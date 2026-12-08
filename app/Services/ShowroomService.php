@@ -105,16 +105,17 @@ class ShowroomService
     }
 
     /** Live state for the products on screen. Never cached. A product that is hidden, deleted or sold out reports as unavailable. */
-    public function availability(array $ids): array
+    public function availability(array $ids, ?int $userId = null): array
     {
         $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
         $found = Product::query()->active()->whereIn('id', $ids)->with(['variants' => fn ($v) => $v->where('is_active', true), 'variants.optionValues.type'])->get()->keyBy('id');
+        $wished = $userId ? \App\Models\Wishlist::where('user_id', $userId)->whereIn('product_id', $ids)->pluck('product_id')->all() : [];
         $out = [];
         foreach ($ids as $id) {
             $p = $found->get($id);
-            if (! $p) { $out[] = ['id' => $id, 'available' => false, 'units' => 0, 'sizes' => []]; continue; }
+            if (! $p) { $out[] = ['id' => $id, 'available' => false, 'units' => 0, 'sizes' => [], 'wishlisted' => in_array($id, $wished, true)]; continue; }
             $d = $this->describe($p);
-            $out[] = ['id' => $id, 'available' => $d['in_stock'], 'units' => $d['units'], 'price' => $d['price'], 'original' => $d['original'], 'sizes' => $d['sizes']];
+            $out[] = ['id' => $id, 'available' => $d['in_stock'], 'units' => $d['units'], 'price' => $d['price'], 'original' => $d['original'], 'sizes' => $d['sizes'], 'wishlisted' => in_array($id, $wished, true)];
         }
 
         return $out;

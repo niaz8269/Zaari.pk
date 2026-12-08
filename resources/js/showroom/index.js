@@ -9,6 +9,7 @@ import { bindUi } from './ui.js';
 import { createDisplays } from './displays.js';
 import { bindPanel } from './panel.js';
 import { fetchShowroomData, fetchAvailability } from './data.js';
+import { track } from './analytics.js';
 
 /**
  * Starts the virtual store inside `mount`. Loaded lazily: this file (and three + gsap) is only fetched when a visitor presses "Enter Showroom".
@@ -65,11 +66,13 @@ export async function startShowroom({ root, mount, dataUrl, availUrl, tier = 'ba
     // choosing a shoe: the camera comes to it and its real details open
     nav.on('select', (mesh) => {
         const it = displays.find(mesh); if (!it) return;
+        track('select', { product: it.product.id, section: departments[it.bay]?.key });
         nav.focusOn(displays.focusPose(mesh)); panel.open(it.product);
     });
     // arriving at a department: load its photos (and its neighbours'), and ask the server what is still available
     nav.on('arrive', async (wp) => {
         displays.ensurePhotos(Math.max(0, wp.index - 1));
+        if (wp.bay) track('section', { section: wp.key });
         if (wp.bay) { const items = await fetchAvailability(availUrl, displays.idsForBay(wp.index - 1)); if (items.length) displays.applyAvailability(items); }
     });
     nav.on('depart', () => panel.close({ release: false }));

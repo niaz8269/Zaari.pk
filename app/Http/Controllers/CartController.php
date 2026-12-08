@@ -42,9 +42,9 @@ class CartController extends Controller
 
     public function add(Request $request)
     {
-        $data = $request->validate(['variant_id' => 'required|integer', 'quantity' => 'nullable|integer|min:1|max:10']);
+        $data = $request->validate(['variant_id' => 'required|integer', 'quantity' => 'nullable|integer|min:1|max:10', 'source' => 'nullable|in:showroom']);
         try {
-            $this->carts->add((int) $data['variant_id'], (int) ($data['quantity'] ?? 1));
+            $this->carts->add((int) $data['variant_id'], (int) ($data['quantity'] ?? 1), $data['source'] ?? null);
         } catch (\DomainException $e) {
             return $this->fail($request, $e->getMessage());
         }

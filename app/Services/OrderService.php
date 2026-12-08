@@ -74,6 +74,7 @@ class OrderService
                 'stock_deducted' => false,
                 'tracking_token' => Str::random(32),
                 'placed_at' => now(),
+                'source' => collect($summary['lines'])->contains(fn ($l) => ($l['source'] ?? null) === 'showroom') ? 'showroom' : null,   // an order with any line started in the virtual store
             ]);
 
             foreach ($summary['lines'] as $l) {
@@ -90,6 +91,7 @@ class OrderService
                     'original_price' => $l['original'],
                     'quantity' => $l['qty'],
                     'total' => $l['total'],
+                    'source' => $l['source'] ?? null,
                 ]);
             }
 

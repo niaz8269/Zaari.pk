@@ -3,7 +3,7 @@
 @section('description', 'Step inside the ZAARI virtual flagship store: a 3D showroom of real, inspected pairs. Prefer the normal shop? It is one click away.')
 
 @section('content')
-<div id="sr-root" data-data-url="{{ route('virtual-store.data') }}" data-avail-url="{{ route('virtual-store.availability') }}" data-wordmark="{{ asset('brand/zaari-wordmark-gold.png') }}" data-has-stock="{{ count($departments) ? 1 : 0 }}">
+<div id="sr-root" data-data-url="{{ route('virtual-store.data') }}" data-avail-url="{{ route('virtual-store.availability') }}" data-wordmark="{{ asset('brand/zaari-wordmark-gold.png') }}" data-has-stock="{{ count($departments) ? 1 : 0 }}" data-events-url="{{ route('virtual-store.events') }}" data-cart-add-url="{{ route('cart.add') }}" data-wishlist-url="{{ route('wishlist.toggle') }}" data-login-url="{{ route('login') }}">
 
     {{-- Landing: plain HTML, no 3D code is loaded until the visitor chooses to enter --}}
     <section class="relative overflow-hidden bg-ink text-ivory">
@@ -62,7 +62,10 @@
             <a href="{{ route('home') }}" class="pointer-events-auto"><img src="{{ asset('brand/zaari-wordmark-white.svg') }}" alt="ZAARI home" class="h-5 w-auto opacity-90"></a>
             <div class="pointer-events-auto flex items-center gap-2">
                 <span id="sr-tier" class="hidden text-[10px] uppercase tracking-[.2em] text-ivory/60 sm:inline"></span>
-                <a href="{{ route('shop') }}" class="hidden border border-ivory/40 bg-ink/50 px-3 py-2 text-[11px] uppercase tracking-[.16em] text-ivory backdrop-blur hover:bg-ivory hover:text-ink sm:inline-block">Normal shop</a>
+                <a href="{{ route('shop') }}" class="hidden border border-ivory/40 bg-ink/50 px-3 py-2 text-[11px] uppercase tracking-[.16em] text-ivory backdrop-blur hover:bg-ivory hover:text-ink md:inline-block">Normal shop</a>
+                <a href="{{ route('wishlist') }}" class="hidden h-9 w-9 items-center justify-center border border-ivory/40 bg-ink/50 text-ivory backdrop-blur hover:bg-ivory hover:text-ink sm:flex" aria-label="Wishlist"><svg viewBox="0 0 24 24" class="h-[18px] w-[18px] fill-none stroke-current" stroke-width="1.6" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></a>
+                <a href="{{ auth()->check() ? route('account.dashboard') : route('login') }}" class="hidden h-9 w-9 items-center justify-center border border-ivory/40 bg-ink/50 text-ivory backdrop-blur hover:bg-ivory hover:text-ink sm:flex" aria-label="{{ auth()->check() ? 'My account' : 'Sign in' }}"><svg viewBox="0 0 24 24" class="h-[18px] w-[18px] fill-none stroke-current" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.6 3.6-5.4 7-5.4s6.2 1.8 7 5.4"/></svg></a>
+                <a href="{{ route('cart.index') }}" id="sr-bag" class="relative flex h-9 w-9 items-center justify-center border border-ivory/40 bg-ink/50 text-ivory backdrop-blur hover:bg-ivory hover:text-ink" aria-label="Shopping bag, {{ $cartCount ?? 0 }} item(s)"><svg viewBox="0 0 24 24" class="h-[18px] w-[18px] fill-none stroke-current" stroke-width="1.6" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8zM9 8V6a3 3 0 0 1 6 0v2"/></svg><span id="sr-bag-count" class="absolute -right-1.5 -top-1.5 min-w-[1.1rem] bg-gold-deep px-1 text-center text-[10px] leading-[1.1rem] text-white {{ ($cartCount ?? 0) ? '' : 'hidden' }}">{{ $cartCount ?? 0 }}</span></a>
                 <button type="button" id="sr-exit" data-sr-exit class="border border-ivory/60 bg-ink/60 px-4 py-2 text-[11px] uppercase tracking-[.16em] text-ivory backdrop-blur transition hover:bg-ivory hover:text-ink focus-visible:outline-gold">Exit showroom</button>
             </div>
         </div>
@@ -77,7 +80,7 @@
         <aside id="sr-panel" class="absolute inset-x-2 bottom-[4.75rem] z-10 hidden max-h-[62vh] overflow-y-auto border border-ivory/20 bg-ink/95 text-ivory shadow-2xl backdrop-blur [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:inset-x-auto sm:bottom-24 sm:right-5 sm:top-16 sm:max-h-none sm:w-[23.5rem]" role="dialog" aria-modal="false" aria-labelledby="sr-p-name">
             <button type="button" id="sr-p-close" class="absolute right-1 top-1 z-10 flex h-11 w-11 items-center justify-center bg-ink/60 text-ivory/80 hover:text-ivory" aria-label="Close product"><svg viewBox="0 0 24 24" class="h-5 w-5 fill-none stroke-current" stroke-width="1.6"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
             <div class="relative bg-[#e8e0d1]">
-                <img id="sr-p-img" src="" alt="" class="mx-auto block h-40 w-full object-contain sm:h-64">
+                <img id="sr-p-img" src="" alt="" class="mx-auto block h-[clamp(8rem,26vh,16rem)] w-full object-contain">
                 <button type="button" id="sr-p-prev" class="absolute left-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center bg-ink/55 text-ivory" aria-label="Previous photo"><svg viewBox="0 0 20 20" class="h-5 w-5 fill-none stroke-current" stroke-width="1.7"><path d="M12 4 6 10l6 6"/></svg></button>
                 <button type="button" id="sr-p-next" class="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center bg-ink/55 text-ivory" aria-label="Next photo"><svg viewBox="0 0 20 20" class="h-5 w-5 fill-none stroke-current" stroke-width="1.7"><path d="m8 4 6 6-6 6"/></svg></button>
                 <span id="sr-p-count" class="absolute bottom-1.5 left-2 bg-ink/60 px-1.5 text-[10px] tracking-[.14em] text-ivory"></span>
@@ -92,7 +95,16 @@
                 <p class="mt-4 text-[10px] uppercase tracking-[.2em] text-ivory/60">Available sizes</p>
                 <div id="sr-p-sizes" class="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Sizes"></div>
                 <p id="sr-p-status" class="mt-3 text-sm" role="status"></p>
-                <a id="sr-p-view" href="#" target="_blank" rel="noopener" class="btn-line mt-4 w-full !border-ivory/50 !text-ivory hover:!bg-ivory hover:!text-ink">View product page</a>
+                <div class="sticky bottom-0 -mx-4 mt-4 border-t border-ivory/10 bg-ink px-4 pb-3 pt-3 sm:-mx-5 sm:px-5"><div class="grid grid-cols-[1fr_auto] gap-2">
+                    <button type="button" id="sr-p-add" class="btn-gold !py-3.5" disabled>Select a size</button>
+                    <button type="button" id="sr-p-wish" class="sr-btn !w-12" aria-pressed="false" aria-label="Save to wishlist"><svg viewBox="0 0 24 24" class="h-5 w-5 fill-none stroke-current" stroke-width="1.6" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+                </div>
+                <p id="sr-p-msg" class="mt-2 hidden text-sm" role="alert"></p>
+                <div id="sr-p-after" class="mt-3 hidden grid-cols-2 gap-2">
+                    <a id="sr-p-bag" href="{{ route('cart.index') }}" class="btn-line !px-3 !py-3 !border-ivory/50 !text-ivory hover:!bg-ivory hover:!text-ink">View bag</a>
+                    <a id="sr-p-checkout" href="{{ route('checkout') }}" class="btn-gold !px-3 !py-3">Checkout</a>
+                </div>
+                <a id="sr-p-view" href="#" target="_blank" rel="noopener" class="btn-line mt-3 w-full !border-ivory/50 !text-ivory hover:!bg-ivory hover:!text-ink">View product page</a></div>
             </div>
         </aside>
 

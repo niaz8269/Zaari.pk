@@ -3,6 +3,7 @@
  * "Enter Showroom" does it fetch the 3D code (three + gsap) as a separate chunk.
  */
 import { detectCapability } from './showroom/capability.js';
+import { configure, track } from './showroom/analytics.js';
 
 const root = document.getElementById('sr-root');
 if (root) {
@@ -11,6 +12,8 @@ if (root) {
     const skipBtn = $('#sr-skip'), hud = $('#sr-hud'), tierEl = $('#sr-tier'), enterBtns = root.querySelectorAll('[data-sr-enter]'), unsupported = $('#sr-unsupported');
     const cap = detectCapability();
     let ctl = null, opening = false;
+    configure({ url: root.dataset.eventsUrl, tier: cap.tier });
+    track('view');                                                              // the landing page was seen (before anything 3D is loaded)
 
     if (!cap.ok) {
         enterBtns.forEach((b) => { b.setAttribute('disabled', 'true'); b.classList.add('opacity-40', 'cursor-not-allowed'); });
@@ -21,7 +24,7 @@ if (root) {
     const showError = (msg) => { loader.classList.add('hidden'); err.classList.remove('hidden'); errText.textContent = msg; };
 
     const close = () => {
-        if (ctl) { ctl.dispose(); ctl = null; }
+        if (ctl) { track('exit'); ctl.dispose(); ctl = null; }
         stage.classList.add('hidden'); stage.setAttribute('aria-hidden', 'true');
         document.body.classList.remove('overflow-hidden');
         hud.classList.add('hidden'); hud.classList.remove('flex'); skipBtn.classList.add('hidden'); err.classList.add('hidden');
@@ -31,7 +34,7 @@ if (root) {
 
     async function open() {
         if (opening || !cap.ok) return;
-        opening = true;
+        opening = true; track('enter');
         stage.classList.remove('hidden'); stage.removeAttribute('aria-hidden');
         document.body.classList.add('overflow-hidden');
         loader.classList.remove('hidden'); err.classList.add('hidden'); setProgress(0.04, 'Loading the 3D engine');

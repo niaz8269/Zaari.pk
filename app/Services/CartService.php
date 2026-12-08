@@ -84,7 +84,7 @@ class CartService
         return $cart ? (int) $cart->items()->sum('quantity') : 0;
     }
 
-    public function add(int $variantId, int $qty = 1): array
+    public function add(int $variantId, int $qty = 1, ?string $source = null): array
     {
         $variant = ProductVariant::with('product')->whereKey($variantId)->first();
         if (! $variant || ! $variant->is_active || $variant->product->status !== 'active') {
@@ -95,7 +95,8 @@ class CartService
         $newQty = ($item?->quantity ?? 0) + max(1, $qty);
         if ($variant->stock < 1) throw new \DomainException('Sorry, this size is out of stock.');
         if ($newQty > $variant->stock) throw new \DomainException("Only {$variant->stock} available in this size.");
-        $item ? $item->update(['quantity' => $newQty]) : $cart->items()->create(['product_variant_id' => $variantId, 'quantity' => $newQty]);
+        $source = in_array($source, ['showroom'], true) ? $source : null;
+        $item ? $item->update(['quantity' => $newQty] + ($source && ! $item->source ? ['source' => $source] : [])) : $cart->items()->create(['product_variant_id' => $variantId, 'quantity' => $newQty, 'source' => $source]);
         $this->touch($cart);
 
         return $this->summary();
@@ -194,6 +195,7 @@ class CartService
                     'total' => $unit * $qty,
                     'stock' => $v->stock,
                     'problem' => $problem,
+                    'source' => $item->source,
                 ];
                 $subtotal += $unit * $qty;
                 $original += $orig * $qty;

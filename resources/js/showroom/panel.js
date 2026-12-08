@@ -1,4 +1,5 @@
 import { fetchAvailability, money } from './data.js';
+import { track } from './analytics.js';
 
 /**
  * Product panel. Everything shown is the real product record from Laravel; price, sizes and availability are refreshed
@@ -8,8 +9,17 @@ export function bindPanel({ root, nav, displays, availUrl, reducedMotion }) {
     const $ = (s) => root.querySelector(s);
     const panel = $('#sr-panel'), closeBtn = $('#sr-p-close'), img = $('#sr-p-img'), thumbs = $('#sr-p-thumbs'), prev = $('#sr-p-prev'), next = $('#sr-p-next'), count = $('#sr-p-count');
     const brand = $('#sr-p-brand'), name = $('#sr-p-name'), price = $('#sr-p-price'), orig = $('#sr-p-orig'), chips = $('#sr-p-chips'), colours = $('#sr-p-colours'), sizes = $('#sr-p-sizes'), status = $('#sr-p-status'), view = $('#sr-p-view'), live = $('#sr-live'), card = $('#sr-card');
-    let product = null, idx = 0, timer = null, opener = null, colour = null, variant = null;
+    const addBtn = $('#sr-p-add'), wishBtn = $('#sr-p-wish'), msg = $('#sr-p-msg'), after = $('#sr-p-after'), bagCount = $('#sr-bag-count'), bagLink = $('#sr-bag');
+    const addUrl = root.dataset.cartAddUrl, wishUrl = root.dataset.wishlistUrl, loginUrl = root.dataset.loginUrl;
+    let product = null, idx = 0, timer = null, opener = null, colour = null, variant = null, busy = false;
     const cleanups = [];
+
+    const say = (text, kind = 'info') => { msg.textContent = text; msg.className = 'mt-2 text-sm ' + (kind === 'error' ? 'text-sale' : kind === 'ok' ? 'text-ok' : 'text-ivory/80'); msg.classList.toggle('hidden', !text); };
+    const setBag = (n) => {
+        if (typeof n !== 'number') return;
+        bagCount.textContent = n; bagCount.classList.toggle('hidden', n < 1); bagLink.setAttribute('aria-label', `Shopping bag, ${n} item(s)`);
+        document.body.dataset.cartCount = n; try { window.Alpine?.store('ui') && (window.Alpine.store('ui').cartCount = n); } catch (e) {}   // keeps the normal site's bag count in step
+    };
     const listen = (el, ev, fn) => { el.addEventListener(ev, fn); cleanups.push(() => el.removeEventListener(ev, fn)); };
 
     const chip = (text, title) => { const s = document.createElement('span'); s.className = 'inline-block border border-ivory/30 px-2 py-0.5 text-[10px] uppercase tracking-[.14em] text-ivory/85'; s.textContent = text; if (title) s.title = title; return s; };
@@ -46,7 +56,9 @@ export function bindPanel({ root, nav, displays, availUrl, reducedMotion }) {
 
         // sizes for the chosen colour
         const shown = all.filter((v) => !cols.length || cols.length < 2 || v.color === colour);
-        if (variant && !shown.some((v) => v.variant === variant)) variant = null;
+        if (variant && !shown.some((v) => v.variant === variant && v.stock > 0)) variant = null;
+        const buyable = shown.filter((v) => v.stock > 0);
+        if (!variant && buyable.length === 1 && !p.sold) variant = buyable[0].variant;      // one choice left: no need to ask
         sizes.innerHTML = '';
         for (const v of shown) {
             const out = v.stock <= 0 || p.sold;
@@ -61,7 +73,14 @@ export function bindPanel({ root, nav, displays, availUrl, reducedMotion }) {
         if (p.sold || units === 0) { status.textContent = 'Sold. This pair has found its owner.'; status.className = 'mt-3 text-sm text-sale'; }
         else if (units === 1) { status.textContent = 'One pair only. Once it is gone, it is gone.'; status.className = 'mt-3 text-sm text-gold'; }
         else { status.textContent = `In stock (${units} pairs).`; status.className = 'mt-3 text-sm text-ivory/80'; }
-        panel.dispatchEvent(new CustomEvent('sr:product-state', { bubbles: true, detail: { product: p, variant, colour } }));
+        // buy button: only enabled for a real, in-stock variant. The server checks stock again when it is pressed.
+        const chosen = all.find((v) => v.variant === variant);
+        const sold = p.sold || units === 0;
+        addBtn.disabled = busy || sold || !chosen;
+        addBtn.textContent = sold ? 'Sold out' : busy ? 'Adding…' : chosen ? `Add to bag · ${money(chosen.price)}` : (buyable.length ? 'Select a size' : 'Out of stock in this colour');
+        wishBtn.setAttribute('aria-pressed', p.wishlisted ? 'true' : 'false');
+        wishBtn.setAttribute('aria-label', p.wishlisted ? 'Remove from wishlist' : 'Save to wishlist');
+        wishBtn.querySelector('svg').style.fill = p.wishlisted ? 'currentColor' : 'none';
     }
 
     function render() {
@@ -82,11 +101,45 @@ export function bindPanel({ root, nav, displays, availUrl, reducedMotion }) {
         if (!product) return;
         const items = await fetchAvailability(availUrl, [product.id]);
         if (!items.length || !product) return;
-        displays.applyAvailability(items); renderDynamic();
+        displays.applyAvailability(items);
+        if (typeof items[0].wishlisted === 'boolean') product.wishlisted = items[0].wishlisted;
+        renderDynamic();
     }
 
+    /* ---- shopping: the existing cart and wishlist endpoints, exactly as the normal site uses them ---- */
+    async function addToBag() {
+        const p = product, v = variants().find((x) => x.variant === variant);
+        if (!p || !v || busy) return;
+        busy = true; say(''); after.classList.add('hidden'); after.classList.remove('grid'); renderDynamic();
+        try {
+            const j = await window.zaari.post(addUrl, { variant_id: v.variant, quantity: 1, source: 'showroom' });
+            setBag(j.count);
+            track('add_to_cart', { product: p.id });
+            say('Added to your bag.', 'ok'); after.classList.remove('hidden'); after.classList.add('grid');
+            live.textContent = `${p.name} added to your bag`;
+        } catch (e) {
+            say(e.message || 'Sorry, that could not be added.', 'error');           // the server's own wording (out of stock, only N left, no longer available)
+            await refresh();                                                       // and show what is really available now
+        } finally { busy = false; if (product) renderDynamic(); }
+    }
+    async function toggleWish() {
+        const p = product; if (!p) return;
+        try {
+            const j = await window.zaari.post(wishUrl, { product_id: p.id });
+            p.wishlisted = !!j.active; say(j.message || '', 'ok'); track('wishlist', { product: p.id }); renderDynamic();
+        } catch (e) {
+            if (e.status === 401) { say('Please sign in to save items.', 'error'); const a = document.createElement('a'); a.href = loginUrl; a.className = 'ml-2 underline'; a.textContent = 'Sign in'; msg.appendChild(a); }
+            else say(e.message || 'The wishlist could not be updated.', 'error');
+        }
+    }
+    listen(addBtn, 'click', addToBag);
+    listen(wishBtn, 'click', toggleWish);
+    listen(view, 'click', () => product && track('view_product', { product: product.id }));
+    listen($('#sr-p-checkout'), 'click', () => track('checkout_click', { product: product?.id }));
+
     function open(p, from) {
-        product = p; opener = from || document.activeElement; colour = null; variant = null;
+        product = p; opener = from || document.activeElement; colour = null; variant = null; busy = false;
+        say(''); after.classList.add('hidden'); after.classList.remove('grid');
         render();
         card.style.visibility = 'hidden';
         panel.classList.remove('hidden'); panel.scrollTop = 0;
@@ -97,7 +150,7 @@ export function bindPanel({ root, nav, displays, availUrl, reducedMotion }) {
     }
     function close({ release = true } = {}) {
         if (!product) return;
-        clearInterval(timer); product = null;
+        clearInterval(timer); product = null; say('');
         panel.classList.add('hidden'); card.style.visibility = '';
         if (release) nav.release();
         if (opener && opener.focus && document.contains(opener)) opener.focus({ preventScroll: true });
