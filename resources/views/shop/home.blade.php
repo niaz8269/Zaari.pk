@@ -61,6 +61,21 @@
                 @endforeach
             </ul>
         </div>
+        @if(config('showroom.enabled'))
+        {{-- Entrance to the virtual store: plain HTML/CSS, no 3D code is loaded here --}}
+        <a href="{{ route('virtual-store') }}" class="group relative block overflow-hidden bg-ink text-ivory" aria-label="Step inside the ZAARI virtual store">
+            <div class="pointer-events-none absolute inset-0" style="background: radial-gradient(55% 90% at 50% 100%, rgba(201,162,74,.28), transparent 70%), linear-gradient(180deg, #0a0b0e, #17140f);"></div>
+            <div class="pointer-events-none absolute inset-x-[8%] bottom-0 h-[46%] border-x border-t border-gold/40" style="background: linear-gradient(180deg, rgba(255,226,168,.10), rgba(255,226,168,.02));" aria-hidden="true"></div>
+            <div class="container-z relative flex flex-col items-start justify-between gap-5 py-10 sm:flex-row sm:items-center sm:py-14">
+                <div>
+                    <p class="eyebrow flex items-center gap-3 !text-gold"><span class="h-px w-8 bg-gold" aria-hidden="true"></span>New: the virtual store</p>
+                    <h2 class="mt-3 text-4xl leading-[1.05] sm:text-5xl">Step inside ZAARI.</h2>
+                    <p class="mt-2 max-w-md text-sm leading-6 text-ivory/75">Walk through our showroom and see real, inspected pairs on the shelves. Optional, and the normal shop is always here.</p>
+                </div>
+                <span class="btn-gold shrink-0 gap-3 transition group-hover:bg-ivory group-hover:text-ink">Enter the showroom<svg viewBox="0 0 20 20" class="h-4 w-4 fill-none stroke-current transition-transform duration-300 group-hover:translate-x-1" stroke-width="1.6" aria-hidden="true"><path d="M4 10h12m-4-4 4 4-4 4"/></svg></span>
+            </div>
+        </a>
+        @endif
         @endif
         @break
 

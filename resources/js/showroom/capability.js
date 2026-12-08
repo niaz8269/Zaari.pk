@@ -1,0 +1,35 @@
+/**
+ * What can this device do? Decides the starting quality tier and whether the 3D showroom is offered at all.
+ * Tiers: 'high' | 'balanced' | 'performance'. Returns { ok, tier, reason }.
+ */
+export function detectCapability() {
+    let gl = null;
+    try {
+        const c = document.createElement('canvas');
+        gl = c.getContext('webgl2', { failIfMajorPerformanceCaveat: true });
+    } catch (e) { gl = null; }
+    if (!gl) return { ok: false, tier: null, reason: 'This device or browser cannot run the 3D showroom (WebGL 2 is unavailable or too slow).' };
+
+    const coarse = matchMedia('(pointer: coarse)').matches;
+    const small = Math.min(screen.width, screen.height) < 600;
+    const mem = navigator.deviceMemory || (coarse ? 4 : 8);
+    const cores = navigator.hardwareConcurrency || (coarse ? 4 : 8);
+
+    let tier = 'high';
+    if (coarse || small) tier = 'balanced';
+    if (mem <= 3 || cores <= 3) tier = 'performance';
+    if ((coarse || small) && (mem <= 4 || cores <= 4)) tier = 'performance';
+
+    // A saved manual choice always wins (set from the in-showroom quality menu).
+    try { const saved = localStorage.getItem('zs_quality'); if (['high', 'balanced', 'performance'].includes(saved)) tier = saved; } catch (e) {}
+
+    const ext = gl.getExtension('WEBGL_lose_context'); ext && ext.loseContext();
+
+    return { ok: true, tier, reason: null, coarse };
+}
+
+export const QUALITY = {
+    high:        { dpr: 2,    envMap: true,  lights: 'full',    screens: true,  detail: 'full',    fpsCap: 0,  antialias: true },
+    balanced:    { dpr: 1.5,  envMap: true,  lights: 'reduced', screens: true,  detail: 'reduced', fpsCap: 0,  antialias: true },
+    performance: { dpr: 1,    envMap: false, lights: 'minimal', screens: false, detail: 'minimal', fpsCap: 30, antialias: false },
+};

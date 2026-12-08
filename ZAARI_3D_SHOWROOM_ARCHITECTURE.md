@@ -158,3 +158,15 @@ Each stage ends with automated tests, a visual demonstration and a short report.
 3. **Photo displays for shoes** until real GLB models exist.
 4. **Homepage entrance:** a cinematic teaser band under the hero plus a header link, rather than replacing the hero. (Hero stays; the teaser opens `/virtual-store`.)
 5. **Analytics:** first-party anonymous events plus GA4 events when GA4 is configured.
+
+## 13. Stage 2 status (built and tested)
+
+Built: `/virtual-store` landing page (plain HTML: three choices, crawlable department list), lazy loader, capability check with three quality tiers, the procedural boutique (street, glass facade with the real ZAARI wordmark sign, sliding glass doors, hall with ceiling light strips, ten department bays with signage, shelves, plinths and lit floor pools, central atrium with bench and ring chandelier, hanging direction boards, animated digital wall screen), the cinematic entrance sequence (street push-in, doors open, glide into the hall), Skip intro, Exit showroom, reduced-motion path, disposal on exit, and a homepage teaser band that loads no 3D code. Shelves and plinths are empty display positions ready for real products in Stage 4.
+
+Measured here (desktop Chromium, Intel Iris Xe, 1280x720):
+- Showroom chunk (three + gsap + scene) **167 KB gzip** (budget 280 KB). Loader **2.2 KB gzip**. Main storefront bundle **unchanged** (25.6 KB gzip).
+- Time from pressing Enter to ready scene: about **0.7 s** locally (no network latency).
+- Render cost per frame: High 7.6 ms, Performance 5.5 ms (GPU included), 125–139 draw calls, about 11–13k triangles, 104 geometries, 27 textures. Budgets met by a wide margin. Note: the in-app browser caps animation at about 17 fps regardless of the page, so frame cost was measured with a synchronous render benchmark instead of watching the frame rate.
+- Tests: `tests/Feature/Showroom/Stage2VirtualStoreTest.php` (landing content, nothing 3D on other pages, off switch, teaser, assets, bundle budgets).
+
+Not yet built (later stages): navigation and tour (Stage 3), real products and live availability (Stage 4), cart/wishlist inside the showroom (Stage 5), audio and final polish (Stage 6), admin module and GLB uploads (Stage 7), manual quality switcher and mobile-specific simplification (Stage 8). Not tested on physical iOS, Safari, Edge or Android hardware; the Performance tier is dark outdoors by design and will be tuned in Stage 8.

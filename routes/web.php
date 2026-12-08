@@ -86,6 +86,7 @@ Route::get('/journal', [PageController::class, 'journal'])->name('journal');
 Route::get('/journal/{slug}', [PageController::class, 'post'])->name('journal.show');
 Route::post('/newsletter', [PageController::class, 'subscribe'])->name('newsletter.subscribe')->middleware('throttle:forms');
 Route::get('/unsubscribe/{token}', [PageController::class, 'unsubscribe'])->name('newsletter.unsubscribe');
+Route::get('/virtual-store', [\App\Http\Controllers\VirtualStoreController::class, 'show'])->name('virtual-store');
 Route::get('/sitemap.xml', [PageController::class, 'sitemap'])->name('sitemap');
 Route::get('/robots.txt', [PageController::class, 'robots']);
 Route::get('/placeholder/{hex}.svg', [PageController::class, 'placeholder'])->where('hex', '[0-9a-fA-F]{6}');
