@@ -24,6 +24,7 @@
                         <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
                             @if($h->link)<a href="{{ url($h->link) }}" class="btn-gold group gap-3 shadow-lg shadow-black/20">{{ $h->cta_label ?: 'Shop now' }}<svg viewBox="0 0 20 20" class="h-4 w-4 fill-none stroke-current transition-transform duration-300 group-hover:translate-x-1" stroke-width="1.6" aria-hidden="true"><path d="M4 10h12m-4-4 4 4-4 4"/></svg></a>@endif
                             <a href="{{ route('shop') }}" class="link-u text-[12px] font-medium uppercase tracking-[.2em] text-ivory">Shop all</a>
+                            @if(\App\Support\Showroom::enabled())<a href="{{ route('virtual-store') }}" class="link-u inline-flex items-center gap-2 text-[12px] font-medium uppercase tracking-[.2em] text-gold">Virtual store<span class="border border-gold/60 px-1 text-[9px] leading-4">3D</span></a>@endif
                         </div>
                         @unless(request()->cookie('zaari_lead'))
                         <button type="button" @click="$dispatch('lead-open')" class="mt-6 inline-flex max-w-[16rem] items-center gap-3 text-left text-[11px] leading-5 uppercase tracking-[.18em] text-ivory/80 transition hover:text-gold sm:max-w-none">

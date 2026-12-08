@@ -8,6 +8,7 @@
     </div>
 </div>
 @endif
+@php $showVs = \App\Support\Showroom::enabled() && ! $headerMenu->contains(fn ($m) => str_contains($m->url, 'virtual-store')); @endphp
 <header x-data="{ mega: null }" class="sticky top-0 z-30 border-b border-line bg-ivory/95 backdrop-blur" @mouseleave="mega = null">
     <div class="container-z flex h-16 items-center justify-between gap-4 lg:h-[76px]">
         <div class="flex items-center gap-2 lg:w-48">
@@ -34,6 +35,9 @@
                            @if($cat && $cat->children->isNotEmpty()) :class="mega === {{ $item->id }} && 'border-ink'" aria-haspopup="true" :aria-expanded="mega === {{ $item->id }}" @endif>{{ $item->label }}</a>
                     </li>
                 @endforeach
+                @if($showVs)
+                    <li class="flex h-full items-center"><a href="{{ route('virtual-store') }}" @if(request()->routeIs('virtual-store')) aria-current="page" @endif class="flex items-center gap-1.5 border-b border-transparent py-1 text-[12px] font-medium uppercase tracking-[.16em] text-gold transition hover:border-gold">Virtual Store<span class="border border-gold/60 px-1 text-[9px] leading-4 tracking-[.1em]">3D</span></a></li>
+                @endif
             </ul>
         </nav>
 
@@ -110,6 +114,9 @@
                     @endif
                 </li>
             @endforeach
+            @if($showVs)
+                <li><a href="{{ route('virtual-store') }}" class="flex items-center gap-2 py-4 text-sm font-medium uppercase tracking-[.14em] text-gold">Virtual Store<span class="border border-gold/60 px-1 text-[9px] leading-4">3D</span></a></li>
+            @endif
         </ul>
         <div class="mt-8 space-y-3 text-sm">
             <a class="block" href="{{ auth()->check() ? route('account.dashboard') : route('login') }}">{{ auth()->check() ? 'My account' : 'Sign in / Register' }}</a>

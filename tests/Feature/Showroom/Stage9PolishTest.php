@@ -47,4 +47,12 @@ class Stage9PolishTest extends TestCase
         $d = file_get_contents(resource_path('js/showroom/displays.js'));
         $this->assertStringContainsString('plinth: { w: 0.66, h: 0.74 }', $d);                    // feature card must not hide the rack
     }
+    public function test_the_showroom_is_one_click_from_every_page_when_enabled(): void
+    {
+        $this->stockedProduct();
+        $this->get('/shop')->assertOk()->assertSee('href="'.route('virtual-store').'"', false)->assertSee('Virtual Store');
+        config(['showroom.enabled' => false]);
+        \App\Support\Showroom::class;
+        $this->get('/shop')->assertOk()->assertDontSee('Virtual Store');
+    }
 }
