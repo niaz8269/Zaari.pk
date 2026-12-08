@@ -23,6 +23,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo(fn (Request $request) => $request->user()?->isStaff() ? route('admin.dashboard') : route('account.dashboard'));
         // Cart cookie is a random token; it must not be encrypted so CartService can read it raw.
         $middleware->encryptCookies(except: ['zaari_cart', 'zaari_lead', 'zaari_lead_x']);
+        // Meta's webhook cannot carry a CSRF token; it is authenticated by its HMAC signature instead.
+        $middleware->validateCsrfTokens(except: ['webhooks/whatsapp']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

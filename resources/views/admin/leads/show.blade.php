@@ -59,6 +59,14 @@
         <p class="text-sm text-mute">Last contacted: {{ $lead->last_contacted_at?->format('d M Y H:i') ?? 'never' }}</p>
     </div>
 
+    @php($messages = $lead->messages()->with('campaign:id,name')->latest('id')->limit(15)->get())
+    @if($messages->count())
+    <div class="border border-line bg-white p-5 text-sm">
+        <h2 class="text-2xl">Campaign messages</h2>
+        <ul class="mt-3 space-y-1.5">@foreach($messages as $m)<li class="border-l-2 border-line pl-3">{{ $m->campaign?->name }} · <strong>{{ ['manual_pending' => 'waiting (by hand)', 'manual_sent' => 'sent by hand'][$m->status] ?? $m->status }}</strong> <span class="text-mute">{{ ($m->sent_at ?? $m->created_at)->format('d M Y H:i') }}{{ $m->skip_reason ? ' · '.$m->skip_reason : '' }}</span></li>@endforeach</ul>
+    </div>
+    @endif
+
     <div class="border border-line bg-white p-5 text-sm">
         <h2 class="text-2xl">Consent and source</h2>
         <dl class="mt-3 grid grid-cols-[130px_1fr] gap-y-1.5">

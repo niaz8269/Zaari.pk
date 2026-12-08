@@ -25,6 +25,7 @@ class Lead extends Model
     public function submissions(): HasMany { return $this->hasMany(LeadSubmission::class); }
     public function activities(): HasMany { return $this->hasMany(LeadActivity::class)->latest('id'); }
     public function user(): BelongsTo { return $this->belongsTo(User::class); }
+    public function messages(): HasMany { return $this->hasMany(LeadMessage::class); }
     public function assignee(): BelongsTo { return $this->belongsTo(User::class, 'assigned_to'); }
 
     /** True only while the person has actively agreed to promotional messages and has not opted out. */

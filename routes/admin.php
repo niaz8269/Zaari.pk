@@ -139,6 +139,18 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'staff'])->group(fun
         Route::delete('reviews/{review}', [MiscController::class, 'reviewDestroy'])->name('reviews.destroy');
     });
 
+    Route::middleware('staff:leads_marketing')->group(function () {
+        $c = \App\Http\Controllers\Admin\CampaignController::class;
+        Route::get('campaigns', [$c, 'index'])->name('campaigns.index');
+        Route::get('campaigns/create', [$c, 'create'])->name('campaigns.create');
+        Route::post('campaigns', [$c, 'store'])->name('campaigns.store');
+        Route::get('campaigns/{campaign}', [$c, 'show'])->name('campaigns.show');
+        Route::post('campaigns/{campaign}/launch', [$c, 'launch'])->name('campaigns.launch');
+        Route::post('campaigns/{campaign}/cancel', [$c, 'cancel'])->name('campaigns.cancel');
+        Route::post('campaigns/{campaign}/messages/{message}/sent', [$c, 'markSent'])->name('campaigns.sent');
+        Route::post('campaigns/{campaign}/messages/{message}/skip', [$c, 'skip'])->name('campaigns.skip');
+    });
+
     Route::middleware('staff:leads')->group(function () {
         Route::get('products/{id}/matching-customers', [\App\Http\Controllers\Admin\ProductMatchController::class, 'show'])->whereNumber('id')->name('leads.matches');
         Route::get('lead-segments', [LeadSegmentController::class, 'index'])->name('lead-segments.index');

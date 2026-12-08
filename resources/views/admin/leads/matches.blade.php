@@ -27,6 +27,10 @@
     <a href="{{ route('admin.leads.matches', [$product->id, 'reach' => 'marketing']) }}" class="{{ $onlyMarketing ? 'btn-dark' : 'btn-line' }} !px-4 !py-2">Agreed to marketing ({{ number_format($counts['marketing']) }})</a>
 </div>
 
+@if(auth()->user()->allows('leads_marketing') && $counts['marketing'])
+<p class="mt-3"><a href="{{ route('admin.campaigns.create', ['product' => $product->id]) }}" class="btn-gold !px-5 !py-2.5">Start a campaign for the {{ number_format($counts['marketing']) }} who agreed</a></p>
+@endif
+
 <div class="mt-4 overflow-x-auto border border-line bg-white">
 <table class="w-full min-w-[820px] text-sm"><thead class="bg-beige text-left text-xs uppercase tracking-wider"><tr><th class="p-3">Lead</th><th class="p-3">Name</th><th class="p-3">Size</th><th class="p-3">Brands</th><th class="p-3">Budget</th><th class="p-3">Marketing</th><th class="p-3">Contact</th></tr></thead>
 <tbody>
