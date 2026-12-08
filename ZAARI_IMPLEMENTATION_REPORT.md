@@ -65,3 +65,35 @@ Changes you asked for during the build: single compact popup with dropdowns and 
 
 - Deployed to live (backup `zaari-db-before-phase7.sql` / `zaari-code-before-phase7.tgz`): stages 1 to 3, popup, hero, WhatsApp number. Smoke checks passed; no test leads were created on live.
 - Not deployed: stages 4 to 7.
+
+---
+
+# ZAARI Phase 8: Virtual 3D Flagship Store (implementation report)
+
+Status: built and tested locally (324 tests pass). Committed on `main` (not pushed, **not deployed**). Phase 7 above is already on origin.
+
+| Stage | Delivered | Commit |
+|---|---|---|
+| 1 Audit and plan | `ZAARI_3D_SHOWROOM_ARCHITECTURE.md` | d0e94ba |
+| 2 Landing and shell | `/virtual-store`, lazy 3D load, entrance, procedural boutique, homepage teaser | a9da2dd |
+| 3 Navigation | Waypoints, tour, drag-to-look, menu, floor plan, guide, keyboard, touch | ffc4620 |
+| 4 Real data | Departments from rules over live products, availability endpoint, photo displays, product panel | d2b6f6c |
+| 5 Shopping | Add to bag and wishlist through the existing endpoints, showroom attribution, anonymous analytics | a562cc8 |
+| 6 Polish | Entrance lighting, reveals, feedback, optional synthesised sound (off by default) | 51aca49 |
+| 7 Admin and models | Settings, departments, pinning, GLB upload with validation, viewer, report, guides | 7226f76 |
+| 8 Optimisation | Quality tiers and menu, watchdog, idle throttle, budgets, `ZAARI_3D_PERFORMANCE_REPORT.md` | 0eeff09 |
+| 9 Testing | `ZAARI_3D_TESTING_REPORT.md`, phone-width fix (feature card hid the rack) | latest commit |
+
+Documents: architecture, asset guidelines, admin guide, performance report, testing report, this report.
+
+## Decisions
+Photo cards for products (not 3D shoes) so every item is real and loads fast; GLB viewer only where an approved model exists; no new runtime packages except `three` and `gsap`, loaded only when the visitor enters; anonymous analytics; sound off by default.
+
+## Before and when deploying (needs your yes)
+- 2 new migrations (`2026_12_13_000001`, `2026_12_14_000001`): new columns on cart items, order items and orders, plus new tables. Take the usual database and code backup first.
+- Upload `public/build`, then migrate, then cache config/routes/views.
+- After deploy: open /virtual-store, check Admin > Showroom, confirm shop, cart and checkout still work. Do not create test orders on live.
+- A department appears only when matching products are in stock; replace the demo products and photos.
+
+## Known limits
+Real-device performance unmeasured (checklist in the testing report); product displays are flat photo cards; GLB models appear only once uploaded and approved.

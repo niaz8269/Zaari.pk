@@ -7,7 +7,7 @@ import { money } from './data.js';
  * photo with its name, price and condition) on a shelf or on the feature plinth. These are photo cards, not 3D shoe models:
  * a genuine GLB model replaces a card only where one has been uploaded (Stage 7).
  */
-const CARD = { shelf: { w: 0.5, h: 0.56 }, plinth: { w: 0.96, h: 1.08 } };
+const CARD = { shelf: { w: 0.5, h: 0.56 }, plinth: { w: 0.66, h: 0.74 } };
 const SHELF_ORDER = [1, 2, 0];                       // eye-level shelf first
 
 function wrapText(g, text, maxW, maxLines) {
@@ -98,7 +98,7 @@ export function createDisplays({ scene, store, departments, q, quality, reducedM
             const card = new THREE.Mesh(kind === 'plinth' ? geoPlinth : geoShelf, mat);
             const frame = new THREE.Mesh(kind === 'plinth' ? framePlinth : frameShelf, frameMat); frame.position.z = -0.012; card.add(frame);
             const sold = new THREE.Mesh(kind === 'plinth' ? geoPlinth : geoShelf, soldMat); sold.position.z = 0.004; sold.visible = false; card.add(sold);
-            const baseY = kind === 'plinth' ? 1.3 : slot.y + 0.025 + dim.h / 2;
+            const baseY = kind === 'plinth' ? 0.7 : slot.y + 0.025 + dim.h / 2;
             const x = kind === 'plinth' ? slot.x : slot.x + (bay.side < 0 ? -0.04 : 0.04);
             card.position.set(x, baseY, slot.z);
             card.rotation.y = bay.faceRot;
@@ -172,7 +172,8 @@ export function createDisplays({ scene, store, departments, q, quality, reducedM
         const it = find(mesh); const bay = store.bays[it.bay];
         const c = new THREE.Vector3(); mesh.getWorldPosition(c);
         const n = new THREE.Vector3(-bay.side, 0, 0);          // facing into the hall
-        const dist = it.kind === 'plinth' ? 2.1 : 1.75;
+        const aspect = Math.max(0.4, innerWidth / Math.max(1, innerHeight));
+        const dist = (it.kind === 'plinth' ? 2.6 : 3.0) * (aspect < 1 ? 1 + (1 - aspect) * 0.6 : 1);   // stand back: the shoe stays in front of its shelf, not blocking it
         const pos = c.clone().addScaledVector(n, dist); pos.y = Math.max(1.35, Math.min(1.8, c.y + 0.05));
         const look = c.clone(); look.y = c.y - (it.kind === 'plinth' ? 0.05 : 0.02);
 
