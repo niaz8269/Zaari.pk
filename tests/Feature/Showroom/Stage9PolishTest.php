@@ -50,9 +50,18 @@ class Stage9PolishTest extends TestCase
     public function test_the_showroom_is_one_click_from_every_page_when_enabled(): void
     {
         $this->stockedProduct();
-        $this->get('/shop')->assertOk()->assertSee('href="'.route('virtual-store').'"', false)->assertSee('Virtual Store');
+        $this->get('/shop')->assertOk()->assertSee('href="'.route('virtual-store', ['enter' => 1]).'"', false)->assertSee('Virtual Store');
         config(['showroom.enabled' => false]);
         \App\Support\Showroom::class;
         $this->get('/shop')->assertOk()->assertDontSee('Virtual Store');
+    }
+
+    public function test_menu_links_enter_directly_but_never_on_data_saver_or_slow_links(): void
+    {
+        $l = file_get_contents(resource_path('js/showroom-loader.js'));
+        $this->assertStringContainsString("get('enter') === '1'", $l);
+        $this->assertStringContainsString("direct && cap.ok && root.dataset.hasStock === '1' && !cap.saveData && !cap.slow", $l);
+        $this->assertStringContainsString("history.replaceState", $l);                           // a refresh or Back does not re-enter
+        $this->get('/virtual-store?enter=1')->assertOk()->assertSee('Rather shop normally?');   // the landing page still works as the fallback
     }
 }

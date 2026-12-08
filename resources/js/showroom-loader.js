@@ -130,6 +130,11 @@ if (root) {
     });
 
     enterBtns.forEach((b) => b.addEventListener('click', open));
+    // Links from the menu and home page arrive with ?enter=1 and go straight in (the loading screen shows progress).
+    // On Data Saver or a slow connection we stay on this page instead, so nobody downloads the 3D code by accident.
+    const direct = new URLSearchParams(location.search).get('enter') === '1';
+    if (direct) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }
+    if (direct && cap.ok && root.dataset.hasStock === '1' && !cap.saveData && !cap.slow) open();
     skipBtn.addEventListener('click', () => ctl && ctl.skipIntro());
     root.querySelectorAll('[data-sr-exit]').forEach((b) => b.addEventListener('click', close));
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !stage.classList.contains('hidden')) close(); });

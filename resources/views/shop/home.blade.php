@@ -24,7 +24,7 @@
                         <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
                             @if($h->link)<a href="{{ url($h->link) }}" class="btn-gold group gap-3 shadow-lg shadow-black/20">{{ $h->cta_label ?: 'Shop now' }}<svg viewBox="0 0 20 20" class="h-4 w-4 fill-none stroke-current transition-transform duration-300 group-hover:translate-x-1" stroke-width="1.6" aria-hidden="true"><path d="M4 10h12m-4-4 4 4-4 4"/></svg></a>@endif
                             <a href="{{ route('shop') }}" class="link-u text-[12px] font-medium uppercase tracking-[.2em] text-ivory">Shop all</a>
-                            @if(\App\Support\Showroom::enabled())<a href="{{ route('virtual-store') }}" class="link-u inline-flex items-center gap-2 text-[12px] font-medium uppercase tracking-[.2em] text-gold">Virtual store<span class="border border-gold/60 px-1 text-[9px] leading-4">3D</span></a>@endif
+                            @if(\App\Support\Showroom::enabled())<a href="{{ route('virtual-store', ['enter' => 1]) }}" class="link-u inline-flex items-center gap-2 text-[12px] font-medium uppercase tracking-[.2em] text-gold">Virtual store<span class="border border-gold/60 px-1 text-[9px] leading-4">3D</span></a>@endif
                         </div>
                         @unless(request()->cookie('zaari_lead'))
                         <button type="button" @click="$dispatch('lead-open')" class="mt-6 inline-flex max-w-[16rem] items-center gap-3 text-left text-[11px] leading-5 uppercase tracking-[.18em] text-ivory/80 transition hover:text-gold sm:max-w-none">
@@ -64,7 +64,7 @@
         </div>
         @if(\App\Support\Showroom::enabled())
         {{-- Entrance to the virtual store: plain HTML/CSS, no 3D code is loaded here --}}
-        <a href="{{ route('virtual-store') }}" class="group relative block overflow-hidden bg-ink text-ivory" aria-label="Step inside the ZAARI virtual store">
+        <a href="{{ route('virtual-store', ['enter' => 1]) }}" class="group relative block overflow-hidden bg-ink text-ivory" aria-label="Step inside the ZAARI virtual store">
             <div class="pointer-events-none absolute inset-0" style="background: radial-gradient(55% 90% at 50% 100%, rgba(201,162,74,.28), transparent 70%), linear-gradient(180deg, #0a0b0e, #17140f);"></div>
             <div class="pointer-events-none absolute inset-x-[8%] bottom-0 h-[46%] border-x border-t border-gold/40" style="background: linear-gradient(180deg, rgba(255,226,168,.10), rgba(255,226,168,.02));" aria-hidden="true"></div>
             <div class="container-z relative flex flex-col items-start justify-between gap-5 py-10 sm:flex-row sm:items-center sm:py-14">

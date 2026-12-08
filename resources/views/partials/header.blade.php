@@ -36,7 +36,7 @@
                     </li>
                 @endforeach
                 @if($showVs)
-                    <li class="flex h-full items-center"><a href="{{ route('virtual-store') }}" @if(request()->routeIs('virtual-store')) aria-current="page" @endif class="flex items-center gap-1.5 border-b border-transparent py-1 text-[12px] font-medium uppercase tracking-[.16em] text-gold transition hover:border-gold">Virtual Store<span class="border border-gold/60 px-1 text-[9px] leading-4 tracking-[.1em]">3D</span></a></li>
+                    <li class="flex h-full items-center"><a href="{{ route('virtual-store', ['enter' => 1]) }}" @if(request()->routeIs('virtual-store')) aria-current="page" @endif class="flex items-center gap-1.5 border-b border-transparent py-1 text-[12px] font-medium uppercase tracking-[.16em] text-gold transition hover:border-gold">Virtual Store<span class="border border-gold/60 px-1 text-[9px] leading-4 tracking-[.1em]">3D</span></a></li>
                 @endif
             </ul>
         </nav>
@@ -115,7 +115,7 @@
                 </li>
             @endforeach
             @if($showVs)
-                <li><a href="{{ route('virtual-store') }}" class="flex items-center gap-2 py-4 text-sm font-medium uppercase tracking-[.14em] text-gold">Virtual Store<span class="border border-gold/60 px-1 text-[9px] leading-4">3D</span></a></li>
+                <li><a href="{{ route('virtual-store', ['enter' => 1]) }}" class="flex items-center gap-2 py-4 text-sm font-medium uppercase tracking-[.14em] text-gold">Virtual Store<span class="border border-gold/60 px-1 text-[9px] leading-4">3D</span></a></li>
             @endif
         </ul>
         <div class="mt-8 space-y-3 text-sm">

@@ -70,6 +70,7 @@
             <img src="{{ asset('brand/zaari-symbol-gold.svg') }}" alt="" class="h-14 w-auto animate-pulse" width="56" height="56">
             <div class="h-px w-56 overflow-hidden bg-ivory/15"><div id="sr-bar" class="h-px origin-left bg-gold transition-transform duration-300" style="transform: scaleX(.04)"></div></div>
             <p id="sr-status" class="text-[11px] uppercase tracking-[.25em] text-ivory/70" role="status" aria-live="polite">Loading</p>
+            <a href="{{ route('shop') }}" class="mt-2 text-[11px] uppercase tracking-[.2em] text-ivory/50 underline-offset-4 hover:text-gold hover:underline">Rather shop normally?</a>
         </div>
 
         <div id="sr-error" class="absolute inset-0 hidden flex-col items-center justify-center gap-5 bg-ink px-6 text-center text-ivory">
