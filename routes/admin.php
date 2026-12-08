@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\LeadController;
 use App\Http\Controllers\Admin\AllocationController;
 use App\Http\Controllers\Admin\CustomerController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -135,6 +136,19 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'staff'])->group(fun
         Route::get('reviews', [MiscController::class, 'reviews'])->name('reviews');
         Route::put('reviews/{review}', [MiscController::class, 'reviewUpdate'])->name('reviews.update');
         Route::delete('reviews/{review}', [MiscController::class, 'reviewDestroy'])->name('reviews.destroy');
+    });
+
+    Route::middleware('staff:leads')->group(function () {
+        Route::get('leads', [LeadController::class, 'index'])->name('leads.index');
+        Route::get('leads/export', [LeadController::class, 'export'])->name('leads.export');
+        Route::post('leads/bulk', [LeadController::class, 'bulk'])->name('leads.bulk');
+        Route::get('leads/{lead}', [LeadController::class, 'show'])->name('leads.show');
+        Route::put('leads/{lead}', [LeadController::class, 'update'])->name('leads.update');
+        Route::post('leads/{lead}/status', [LeadController::class, 'status'])->name('leads.status');
+        Route::post('leads/{lead}/note', [LeadController::class, 'note'])->name('leads.note');
+        Route::post('leads/{lead}/assign', [LeadController::class, 'assign'])->name('leads.assign');
+        Route::post('leads/{lead}/follow-up', [LeadController::class, 'followUp'])->name('leads.follow-up');
+        Route::post('leads/{lead}/contacted', [LeadController::class, 'contacted'])->name('leads.contacted');
     });
 
     Route::middleware('staff:marketing')->group(function () {
