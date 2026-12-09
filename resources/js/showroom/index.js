@@ -72,7 +72,7 @@ export async function startShowroom({ root, mount, dataUrl, availUrl, screenText
 
     /* ---------------- Optional sound (off by default; nothing plays until the visitor turns it on) ---------------- */
     const sndBtn = root.querySelector('#sr-audio'), volEl = root.querySelector('#sr-vol'), live = root.querySelector('#sr-live');
-    const audio = createAudio({ onChange: ({ on, vol }) => syncSound(on, vol) });
+    const audio = createAudio({ music: root.dataset.music || '', onChange: ({ on, vol }) => syncSound(on, vol) });
     function syncSound(on, vol) {
         if (!sndBtn) return;
         sndBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); sndBtn.setAttribute('aria-label', on ? 'Turn sound off' : 'Turn sound on'); sndBtn.title = on ? 'Sound is on' : 'Sound is off';

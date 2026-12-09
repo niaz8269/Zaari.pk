@@ -17,6 +17,9 @@
     <div><label class="label" for="b">Entrance banner (optional background image)</label>
         @if($b = \App\Support\Showroom::banner())<img src="{{ $b }}" alt="" class="mb-2 h-24 w-auto border border-line"><label class="mb-2 flex items-center gap-2 text-sm"><input type="checkbox" name="remove_banner" value="1"> Remove this banner</label>@endif
         <input id="b" type="file" name="banner" accept="image/jpeg,image/png,image/webp" class="field"><p class="mt-1 text-xs text-mute">JPG, PNG or WebP up to 6 MB. It sits faintly behind the entrance text.</p></div>
+    <div><label class="label" for="m">Store music (optional)</label>
+        @if($m = \App\Support\Showroom::music())<audio controls preload="none" src="{{ $m }}" class="mb-2 w-full"></audio><label class="mb-2 flex items-center gap-2 text-sm"><input type="checkbox" name="remove_music" value="1"> Remove this music (go back to the built-in ambient sound)</label>@endif
+        <input id="m" type="file" name="music" accept="audio/mpeg,audio/ogg,audio/mp4,audio/wav,.mp3,.ogg,.m4a,.wav" class="field"><p class="mt-1 text-xs text-mute">MP3, OGG, M4A or WAV up to 8 MB. It loops quietly while sound is on. Only upload music you own or have a licence to use publicly. Visitors still start it themselves with the sound button, and the “Offer optional sound” box above must be ticked.</p></div>
     <button class="btn-dark !px-6 !py-2.5">Save settings</button>
 </form>
 <aside class="space-y-4">

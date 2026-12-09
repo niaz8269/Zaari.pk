@@ -3,7 +3,7 @@
 @section('description', 'Step inside the ZAARI virtual flagship store: a 3D showroom of real, inspected pairs. Prefer the normal shop? It is one click away.')
 
 @section('content')
-<div id="sr-root" data-data-url="{{ route('virtual-store.data') }}" data-avail-url="{{ route('virtual-store.availability') }}" data-wordmark="{{ asset('brand/zaari-wordmark-gold.png') }}" data-has-stock="{{ count($departments) ? 1 : 0 }}" data-audio="{{ \App\Support\Showroom::audio() ? 1 : 0 }}" data-screen-text="{{ \App\Support\Showroom::screenText() }}" data-quality="{{ \App\Support\Showroom::quality() }}" data-events-url="{{ route('virtual-store.events') }}" data-cart-add-url="{{ route('cart.add') }}" data-wishlist-url="{{ route('wishlist.toggle') }}" data-login-url="{{ route('login') }}">
+<div id="sr-root" data-data-url="{{ route('virtual-store.data') }}" data-avail-url="{{ route('virtual-store.availability') }}" data-wordmark="{{ asset('brand/zaari-wordmark-gold.png') }}" data-has-stock="{{ count($departments) ? 1 : 0 }}" data-audio="{{ \App\Support\Showroom::audio() ? 1 : 0 }}" data-music="{{ \App\Support\Showroom::audio() ? \App\Support\Showroom::music() : '' }}" data-screen-text="{{ \App\Support\Showroom::screenText() }}" data-quality="{{ \App\Support\Showroom::quality() }}" data-events-url="{{ route('virtual-store.events') }}" data-cart-add-url="{{ route('cart.add') }}" data-wishlist-url="{{ route('wishlist.toggle') }}" data-login-url="{{ route('login') }}">
 
     {{-- Landing: plain HTML, no 3D code is loaded until the visitor chooses to enter --}}
     <section class="relative overflow-hidden bg-ink text-ivory">

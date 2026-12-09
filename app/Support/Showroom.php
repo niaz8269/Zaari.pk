@@ -17,6 +17,8 @@ class Showroom
     public static function title(): string { return (string) Setting::get('showroom_title', config('showroom.title')); }
     public static function subtitle(): string { return (string) Setting::get('showroom_subtitle', config('showroom.subtitle')); }
     public static function screenText(): string { return (string) Setting::get('showroom_screen_text', config('showroom.screen_text')); }
+    /** Public URL of the uploaded music track, or '' for the built-in ambient sound. */
+    public static function music(): string { $p = Setting::get('showroom_music'); return $p ? Media::url($p) : ''; }
     public static function banner(): ?string { $p = Setting::get('showroom_banner'); return $p ? Media::url($p) : null; }
 
     /** Starting quality for visitors who have not chosen one: auto, high, balanced or performance. */

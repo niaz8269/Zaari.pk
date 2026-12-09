@@ -4,15 +4,17 @@
  *    browser's autoplay rules are respected and the silent experience is complete.
  *  - One master volume, a mute (the toggle), remembered per browser. A remembered "on" only re-arms: sound starts at
  *    the first tap or key press inside the showroom, never by itself.
- *  - Sounds are soft and short; the ambient bed is a very quiet pad plus room tone.
+ *  - Sounds are soft and short; the ambient bed is a very quiet pad plus room tone, unless the store has uploaded its own
+ *    music track (Admin > Virtual store), which then loops instead, under the same mute and volume.
  */
 const K = { on: 'zs_audio', vol: 'zs_volume' };
 const read = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } };
 const write = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 
-export function createAudio({ onChange = () => {} } = {}) {
+export function createAudio({ onChange = () => {}, music = '' } = {}) {
     let ctx = null, master = null, bed = null, noiseSrc = null, on = false, armed = read(K.on, '0') === '1', vol = Math.max(0, Math.min(1, parseFloat(read(K.vol, '0.5')) || 0.5));
     const nodes = [];
+    let track = null;                                                                  // the store's own music file, when one is uploaded
 
     const AC = window.AudioContext || window.webkitAudioContext;
     const supported = !!AC;
@@ -50,7 +52,24 @@ export function createAudio({ onChange = () => {} } = {}) {
         tick: () => tone(1500, { dur: 0.05, gain: 0.03, type: 'triangle' }),
     };
 
-    function startBed() {
+    /** The uploaded track loops through the same master gain, mute and compressor. Returns false if it cannot play (then the synthesised bed is used). */
+    function startMusic() {
+        if (!music || !ctx) return false;
+        if (!track) {
+            try {
+                const el = new Audio(); el.src = music; el.loop = true; el.preload = 'auto'; el.crossOrigin = 'anonymous';
+                el.addEventListener('error', () => { track = null; if (on && !bed) startBed(true); }, { once: true });
+                const g = ctx.createGain(); g.gain.value = 0.8; ctx.createMediaElementSource(el).connect(g); g.connect(master);
+                track = el;
+            } catch (e) { track = null; return false; }
+        }
+        const p = track.play(); if (p && p.catch) p.catch(() => { track = null; if (on && !bed) startBed(true); });
+
+        return true;
+    }
+
+    function startBed(force = false) {
+        if (!force && startMusic()) return;
         if (bed || !ctx) return;
         bed = ctx.createGain(); bed.gain.value = 0; bed.connect(master);
         const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520; lp.connect(bed);
@@ -74,11 +93,12 @@ export function createAudio({ onChange = () => {} } = {}) {
         if (!supported) return false;
         if (!ensure()) return false;
         try { await ctx.resume(); } catch (e) { return false; }
-        on = true; armed = true; write(K.on, '1'); startBed(); apply(); onChange({ on, vol });
+        on = true; armed = true; write(K.on, '1'); if (track) { track.play().catch(() => {}); } else { startBed(); } apply(); onChange({ on, vol });
 
         return true;
     }
     function disable() {
+        if (track) track.pause();
         on = false; armed = false; write(K.on, '0'); if (ctx) { apply(); setTimeout(() => { if (!on && ctx && ctx.state === 'running') ctx.suspend(); }, 500); } onChange({ on, vol });
     }
     function setVolume(v) { vol = Math.max(0, Math.min(1, v)); write(K.vol, String(vol)); if (ctx && on) apply(); onChange({ on, vol }); }
@@ -96,6 +116,7 @@ export function createAudio({ onChange = () => {} } = {}) {
 
     function dispose() {
         on = false;
+        if (track) { try { track.pause(); track.removeAttribute('src'); track.load(); } catch (e) {} track = null; }
         for (const n of nodes) { try { n.stop(); } catch (e) {} }
         try { noiseSrc && noiseSrc.stop(); } catch (e) {}
         if (ctx) { ctx.close().catch(() => {}); ctx = null; }

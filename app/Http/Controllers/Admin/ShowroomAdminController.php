@@ -29,6 +29,7 @@ class ShowroomAdminController extends Controller
             'title' => ['required', 'string', 'max:80'], 'subtitle' => ['required', 'string', 'max:240'], 'screen_text' => ['required', 'string', 'max:40'],
             'quality' => ['required', 'in:auto,high,balanced,performance'],
             'banner' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:6144'],
+            'music' => ['nullable', 'file', 'mimes:mp3,ogg,m4a,wav', 'max:8192'],
         ]);
         Setting::put('showroom_enabled', $request->boolean('enabled') ? '1' : '0');
         Setting::put('showroom_audio', $request->boolean('audio') ? '1' : '0');
@@ -38,6 +39,12 @@ class ShowroomAdminController extends Controller
             Setting::put('showroom_banner', Admin::storeImage($request->file('banner'), 'showroom'));
         } elseif ($request->boolean('remove_banner') && ($old = Setting::get('showroom_banner'))) {
             Storage::disk('public')->delete($old); Setting::put('showroom_banner', '');
+        }
+        if ($request->hasFile('music')) {
+            if ($old = Setting::get('showroom_music')) Storage::disk('public')->delete($old);
+            Setting::put('showroom_music', $request->file('music')->store('showroom/music', 'public'));
+        } elseif ($request->boolean('remove_music') && ($old = Setting::get('showroom_music'))) {
+            Storage::disk('public')->delete($old); Setting::put('showroom_music', '');
         }
         ShowroomService::forget();
         Admin::log('showroom_settings', null, 'enabled='.(Showroom::enabled() ? 'yes' : 'no').', audio='.(Showroom::audio() ? 'yes' : 'no'));
