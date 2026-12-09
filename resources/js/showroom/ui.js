@@ -128,7 +128,12 @@ export function bindUi({ root, nav, departments, reducedMotion, coarse, ext = {}
         listen(zoomBox.querySelector('[data-zoom="out"]'), 'click', () => nav.zoomBy(1 / 1.45));
         listen(zoomReset, 'click', () => nav.zoomReset());
     }
-    const offZoom = nav.on('zoom', (z) => { if (zoomReset) { zoomReset.classList.toggle('hidden', z <= 1.01); zoomReset.textContent = z.toFixed(1).replace('.0', '') + '×'; } });
+    // A pinch fires many events per frame; the readout is written once per frame so the page is not re-laid-out dozens of times a second.
+    let zReq = 0, zLast = 1;
+    const offZoom = nav.on('zoom', (z) => {
+        zLast = z; if (zReq) return;
+        zReq = requestAnimationFrame(() => { zReq = 0; if (zoomReset) { zoomReset.classList.toggle('hidden', zLast <= 1.01); zoomReset.textContent = zLast.toFixed(1).replace('.0', '') + '×'; } });
+    });
 
     function entered() {
         isEntered = true;
@@ -140,7 +145,7 @@ export function bindUi({ root, nav, departments, reducedMotion, coarse, ext = {}
     }
 
     function dispose() {
-        cleanups.forEach((f) => f()); offDepart(); offArrive(); offHover(); offTour(); offZoom();
+        cleanups.forEach((f) => f()); offDepart(); offArrive(); offHover(); offTour(); offZoom(); cancelAnimationFrame(zReq);
         if (zoomBox) { zoomBox.classList.add('hidden'); zoomBox.classList.remove('flex'); }
         list.innerHTML = ''; map.innerHTML = '';
         bar.classList.add('hidden'); bar.classList.remove('flex'); card.classList.add('hidden'); menu.classList.add('hidden'); guide.classList.add('hidden'); tip.classList.add('hidden');

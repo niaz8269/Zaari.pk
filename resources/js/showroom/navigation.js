@@ -200,5 +200,5 @@ export function createNavigator({ scene, camera, mount, rig, store, departments,
         hotspots.forEach((h) => { scene.remove(h); h.material.dispose(); }); spriteMat.dispose(); tex.dispose();
     }
 
-    return { waypoints, on, zoomBy, zoomReset: () => setZoom(1), get zoom() { return tz; }, goTo, next, prev, focusOn, release, startTour, stopTour, lookTarget, update, activate, dispose, get focused() { return focused; }, get busy() { return !!drag || !!(tween && tween.isActive()); }, get current() { return current; }, get touring() { return tourOn; }, get active() { return active; } };
+    return { waypoints, on, zoomBy, zoomReset: () => setZoom(1), get zoom() { return tz; }, goTo, next, prev, focusOn, release, startTour, stopTour, lookTarget, update, activate, dispose, get focused() { return focused; }, get busy() { return !!drag || pinchD > 0 || Math.abs(tz - zoom) > 0.002 || !!(tween && tween.isActive()); }, get current() { return current; }, get touring() { return tourOn; }, get active() { return active; } };
 }

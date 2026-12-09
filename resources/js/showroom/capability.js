@@ -12,13 +12,17 @@ export function detectCapability(adminDefault = 'auto') {
 
     const coarse = matchMedia('(pointer: coarse)').matches;
     const small = Math.min(screen.width, screen.height) < 600;
-    const mem = navigator.deviceMemory || (coarse ? 4 : 8);
+    // Safari (every iPhone and iPad) never reports navigator.deviceMemory. An unknown value must not be read as "weak":
+    // iPhones were being put in the lowest tier (30 fps cap), which made zoom and drag feel laggy. Memory only counts when the browser tells us.
+    const memKnown = typeof navigator.deviceMemory === 'number';
+    const mem = memKnown ? navigator.deviceMemory : 8;
     const cores = navigator.hardwareConcurrency || (coarse ? 4 : 8);
 
     let tier = 'high';
     if (coarse || small) tier = 'balanced';
     if (mem <= 3 || cores <= 3) tier = 'performance';
-    if ((coarse || small) && (mem <= 4 || cores <= 4)) tier = 'performance';
+    if ((coarse || small) && memKnown && mem <= 4) tier = 'performance';
+    if ((coarse || small) && !memKnown && cores <= 2) tier = 'performance';   // very old iPhones; the frame-rate watchdog still steps any phone down if it struggles
 
     // A visitor on Data Saver or a very slow connection starts light.
     const conn = navigator.connection || {};

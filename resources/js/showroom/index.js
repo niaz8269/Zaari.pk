@@ -133,12 +133,15 @@ export async function startShowroom({ root, mount, dataUrl, availUrl, screenText
     let lastInput = performance.now(), enteredAt = 0; const wake = () => { lastInput = performance.now(); };
     for (const ev of ['pointermove', 'pointerdown', 'wheel', 'touchstart']) mount.addEventListener(ev, wake, { passive: true });
     document.addEventListener('keydown', wake);
+    nav.on('zoom', wake);                                            // the + / - buttons are outside the canvas, so they must wake the renderer themselves
     const monitor = createMonitor();                                  // steps quality down once if the device cannot keep up
     const clock = new THREE.Clock(); let time = 0, last = 0, running = true;
     const frame = () => {
         const dt = Math.min(clock.getDelta(), 0.1); time += dt;
         const idle = tier !== 'high' && entered && !nav.busy && !panel.isOpen() && (performance.now() - lastInput) > 4000;
-        const cap = q.fpsCap || (idle ? 24 : 0);
+        // Any touch, zoom or drag runs at the screen's own rate, even on the lightest tier; the frame cap only applies while nothing is happening.
+        const interacting = nav.busy || (performance.now() - lastInput) < 1200;
+        const cap = interacting ? 0 : (q.fpsCap || (idle ? 24 : 0));
         if (cap && (performance.now() - last) < 1000 / cap - 2) return;
         last = performance.now();
         if (entered && !idle && !document.hidden && performance.now() - enteredAt > 3000 && monitor.push(dt)) onSlow(tier);
