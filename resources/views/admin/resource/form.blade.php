@@ -3,6 +3,7 @@
 @section('content')
 <a href="{{ route('admin.resource.index', $cfg['key']) }}" class="text-xs underline">← {{ $cfg['title'] }}</a>
 <h1 class="mt-2 text-4xl">{{ $row ? 'Edit' : 'New' }} {{ strtolower($cfg['singular']) }}</h1>
+@if($row && !empty($cfg['preview']))<p class="mt-2 text-sm"><a href="{{ route('admin.preview', [$cfg['preview'], $row->id]) }}" target="_blank" rel="noopener" class="underline">Preview this {{ strtolower($cfg['singular']) }} ↗</a> <span class="text-mute">(saved version, visible to staff only, whatever its status)</span></p>@endif
 <form method="post" enctype="multipart/form-data" class="mt-6 max-w-3xl space-y-5 border border-line bg-white p-6"
       action="{{ $row ? route('admin.resource.update', [$cfg['key'], $row->id]) : route('admin.resource.store', $cfg['key']) }}">
     @csrf @if($row) @method('PUT') @endif

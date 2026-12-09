@@ -56,6 +56,19 @@ class ShowroomSectionController extends Controller
         return back()->with('status', 'Department saved.');
     }
 
+    /** Save a drag-and-drop order of departments. */
+    public function reorder(Request $request)
+    {
+        $ids = collect($request->validate(['ids' => ['required', 'array', 'min:2', 'max:100'], 'ids.*' => ['integer', 'distinct']])['ids'])->map(fn ($i) => (int) $i);
+        $rows = ShowroomSection::whereIn('id', $ids)->get()->keyBy('id');
+        abort_unless($rows->count() === $ids->count(), 422, 'Unknown department in the list.');
+        foreach ($ids as $i => $id) $rows[$id]->forceFill(['position' => $i + 1])->save();
+        Admin::log('showroom_sections_reordered', null, $ids->implode(','));
+        ShowroomService::forget();
+
+        return response()->json(['ok' => true]);
+    }
+
     public function destroy(ShowroomSection $section)
     {
         Admin::log('showroom_section_deleted', $section, $section->title);

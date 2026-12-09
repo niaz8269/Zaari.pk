@@ -14,6 +14,7 @@
     <title>{{ $fullTitle }}</title>
     <meta name="description" content="{{ $desc }}">
     <link rel="canonical" href="{{ $canonical }}">
+    @if(!empty($preview))<meta name="robots" content="noindex, nofollow">@endif
     @hasSection('noindex')<meta name="robots" content="{{ trim($__env->yieldContent('robots')) ?: 'noindex, nofollow' }}">@endif
     <meta property="og:site_name" content="ZAARI">
     <meta property="og:type" content="@yield('og_type', 'website')">
@@ -42,6 +43,7 @@
     <noscript><style>[data-reveal],[data-split]{opacity:1!important;transform:none!important;clip-path:none!important;visibility:visible!important}</style></noscript>
 </head>
 <body class="theme-boutique" data-cart-count="{{ $cartCount ?? 0 }}">
+@if(!empty($preview))<div class="bg-gold px-4 py-2 text-center text-xs font-semibold uppercase tracking-widest text-ink" role="status">Staff preview: this is not public unless its status is Published and its go-live time has passed</div>@endif
     <div id="nav-progress" aria-hidden="true"></div>
     <a href="#main" class="sr-only z-[60] bg-ink px-4 py-3 text-sm text-ivory focus:not-sr-only focus:fixed focus:left-2 focus:top-2">Skip to content</a>
     @include('partials.header')

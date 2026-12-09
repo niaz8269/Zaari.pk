@@ -101,6 +101,59 @@ class ResourceController extends Controller
         return redirect()->route('admin.resource.index', $key)->with('status', $cfg['singular'].' updated.');
     }
 
+    /** Copy an item as a hidden draft (images are copied too, so deleting one never breaks the other). */
+    public function duplicate(string $key, int $id)
+    {
+        $cfg = $this->cfg($key);
+        abort_unless(! empty($cfg['duplicate']), 404);
+        $row = $cfg['model']::findOrFail($id);
+        $copy = $row->replicate();
+        foreach (['title', 'name', 'question', 'label'] as $f) {
+            if (array_key_exists($f, $cfg['fields']) && $row->{$f}) { $copy->{$f} = Str::limit($row->{$f}, 140, '').' (copy)'; break; }
+        }
+        if (array_key_exists('slug', $cfg['fields'])) {
+            $base = ($row->slug ?: 'item').'-copy';
+            $slug = $base;
+            for ($i = 2; $cfg['model']::query()->where('slug', $slug)->exists(); $i++) $slug = $base.'-'.$i;
+            $copy->slug = $slug;
+        }
+        foreach ($cfg['fields'] as $name => $f) {
+            if ($f['type'] === 'image' && $row->{$name} && ! str_starts_with($row->{$name}, 'brand/') && Storage::disk('public')->exists($row->{$name})) {
+                $new = trim($f['dir'] ?? 'uploads', '/').'/'.Str::random(40).'.'.pathinfo($row->{$name}, PATHINFO_EXTENSION);
+                Storage::disk('public')->copy($row->{$name}, $new);
+                $copy->{$name} = $new;
+            }
+        }
+        // a copy never goes live by itself
+        if (array_key_exists('status', $cfg['fields'])) $copy->status = 'draft';
+        if (array_key_exists('is_active', $cfg['fields'])) $copy->is_active = false;
+        if ($key === 'posts') $copy->published_at = null;
+        if ($key === 'pages') $copy->publish_at = null;
+        $copy->save();
+        Admin::log('duplicated', $copy, $cfg['singular'].' #'.$row->id.' copied to #'.$copy->id);
+        $this->flush();
+
+        return redirect()->route('admin.resource.edit', [$key, $copy->id])->with('status', 'Copy created as a hidden draft. Review it, then publish.');
+    }
+
+    /** Save a drag-and-drop order. Only the rows sent are re-sequenced, using the positions they already held. */
+    public function reorder(Request $request, string $key)
+    {
+        $cfg = $this->cfg($key);
+        abort_unless(! empty($cfg['sortable']), 404);
+        $ids = collect($request->validate(['ids' => ['required', 'array', 'min:2', 'max:200'], 'ids.*' => ['integer', 'distinct']])['ids'])->map(fn ($i) => (int) $i);
+        $rows = $cfg['model']::whereIn('id', $ids)->get()->keyBy('id');
+        abort_unless($rows->count() === $ids->count(), 422, 'Unknown item in the list.');
+        $base = max(0, (int) $rows->min('position'));
+        foreach ($ids as $i => $id) {
+            $rows[$id]->forceFill(['position' => $base + $i])->save();
+        }
+        Admin::log('reordered', null, $cfg['title'].': '.$ids->implode(','));
+        $this->flush();
+
+        return response()->json(['ok' => true]);
+    }
+
     public function destroy(string $key, int $id)
     {
         $cfg = $this->cfg($key);
@@ -129,6 +182,7 @@ class ResourceController extends Controller
         $data = $request->validate($rules);
         $out = [];
         foreach ($cfg['fields'] as $name => $f) {
+            if (! empty($f['keep_if_missing']) && ! $request->has($name)) continue;   // older forms that never send it leave it unchanged
             $val = $data[$name] ?? null;
             switch ($f['type']) {
                 case 'checkbox': $out[$name] = $request->boolean($name); break;

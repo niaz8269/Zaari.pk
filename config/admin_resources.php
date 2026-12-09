@@ -131,7 +131,7 @@ return [
     ],
     'banners' => [
         'model' => Banner::class, 'title' => 'Banners', 'singular' => 'Banner', 'permission' => 'cms', 'order' => ['placement', 'position'],
-        'columns' => ['placement' => 'Placement', 'title' => 'Title', 'position' => 'Order', 'is_active' => 'Active'],
+        'columns' => ['placement' => 'Placement', 'title' => 'Title', 'position' => 'Order', 'is_active' => 'Active'], 'sortable' => true, 'sort_group' => 'placement', 'duplicate' => true,
         'help' => 'Placement "hero" is the main homepage banner (the first live one is shown). "promo" banners appear as a pair mid-page.',
         'fields' => [
             'placement' => ['type' => 'select', 'label' => 'Placement', 'options' => ['hero' => 'Homepage hero', 'promo' => 'Homepage promo tile'], 'rules' => 'required|in:hero,promo'],
@@ -150,7 +150,7 @@ return [
     ],
     'homepage-sections' => [
         'model' => HomepageSection::class, 'title' => 'Homepage sections', 'singular' => 'Section', 'permission' => 'cms', 'order' => ['position'],
-        'columns' => ['position' => 'Order', 'type' => 'Type', 'title' => 'Title', 'is_active' => 'Active'],
+        'columns' => ['position' => 'Order', 'type' => 'Type', 'title' => 'Title', 'is_active' => 'Active'], 'sortable' => true, 'duplicate' => true,
         'help' => 'Sections render top to bottom by sort order. For "products" sections set Source to: new, best_sellers, featured, trending or sale, plus a limit.',
         'fields' => [
             'type' => ['type' => 'select', 'label' => 'Section type', 'options' => ['hero' => 'Hero banner', 'collections' => 'Featured collections', 'products' => 'Product row', 'promo' => 'Promo tiles', 'story' => 'Brand story', 'testimonials' => 'Testimonials', 'social' => 'Social links', 'newsletter' => 'Newsletter', 'categories' => 'Category tiles'], 'rules' => 'required|in:hero,collections,products,promo,story,testimonials,social,newsletter,categories'],
@@ -164,7 +164,7 @@ return [
     'menu-items' => [
         'model' => MenuItem::class, 'title' => 'Menus', 'singular' => 'Menu item', 'permission' => 'cms', 'order' => ['location', 'position'],
         'with' => ['parent'],
-        'columns' => ['location' => 'Location', 'label' => 'Label', 'url' => 'URL', 'parent.label' => 'Parent', 'position' => 'Order', 'is_active' => 'Active'],
+        'columns' => ['location' => 'Location', 'label' => 'Label', 'url' => 'URL', 'parent.label' => 'Parent', 'position' => 'Order', 'is_active' => 'Active'], 'sortable' => true, 'sort_group' => 'location',
         'fields' => [
             'location' => ['type' => 'select', 'label' => 'Location', 'options' => ['header' => 'Header', 'footer_shop' => 'Footer: Shop', 'footer_help' => 'Footer: Help', 'footer_company' => 'Footer: Company'], 'rules' => 'required|in:header,footer_shop,footer_help,footer_company'],
             'parent_id' => ['type' => 'select', 'label' => 'Parent item', 'options' => 'menu_parents', 'rules' => 'nullable|exists:menu_items,id', 'empty' => 'None'],
@@ -176,7 +176,7 @@ return [
     ],
     'pages' => [
         'model' => Page::class, 'title' => 'Pages', 'singular' => 'Page', 'permission' => 'cms', 'order' => ['title'],
-        'columns' => ['title' => 'Title', 'slug' => 'Slug', 'is_published' => 'Published', 'updated_at' => 'Updated'],
+        'columns' => ['title' => 'Title', 'slug' => 'Slug', 'state' => 'Status', 'updated_at' => 'Updated'], 'duplicate' => true, 'preview' => 'page',
         'fields' => [
             'title' => ['type' => 'text', 'label' => 'Title', 'rules' => 'required|string|max:160'],
             'slug' => ['type' => 'text', 'label' => 'Slug (auto if empty)', 'rules' => 'nullable|alpha_dash|max:140|unique:pages,slug,{id}'],
@@ -185,19 +185,21 @@ return [
             'meta_description' => ['type' => 'textarea', 'label' => 'SEO description', 'rules' => 'nullable|string|max:320'],
             'seo_noindex' => ['type' => 'checkbox', 'label' => 'Hide from search engines (noindex, and left out of the sitemap)', 'default' => false],
             'canonical_url' => ['type' => 'text', 'label' => 'Canonical URL (leave empty unless this page duplicates another)', 'rules' => 'nullable|url|max:500'],
-            'is_published' => ['type' => 'checkbox', 'label' => 'Published', 'default' => true],
+            'status' => ['type' => 'select', 'label' => 'Status', 'options' => ['draft' => 'Draft (hidden)', 'published' => 'Published', 'archived' => 'Archived (hidden, kept for later)'], 'rules' => 'sometimes|in:draft,published,archived', 'keep_if_missing' => true, 'default' => 'published'],
+            'publish_at' => ['type' => 'datetime', 'label' => 'Go live at (optional: with status Published, the page appears at this time)', 'rules' => 'nullable|date'],
         ],
     ],
     'posts' => [
         'model' => Post::class, 'title' => 'Journal posts', 'singular' => 'Post', 'permission' => 'cms', 'order' => ['published_at'], 'order_dir' => 'desc',
-        'columns' => ['title' => 'Title', 'published_at' => 'Published', 'updated_at' => 'Updated'],
+        'columns' => ['title' => 'Title', 'state' => 'Status', 'published_at' => 'Go-live', 'updated_at' => 'Updated'], 'duplicate' => true, 'preview' => 'post',
         'fields' => [
             'title' => ['type' => 'text', 'label' => 'Title', 'rules' => 'required|string|max:160'],
             'slug' => ['type' => 'text', 'label' => 'Slug (auto if empty)', 'rules' => 'nullable|alpha_dash|max:140|unique:posts,slug,{id}'],
             'excerpt' => ['type' => 'textarea', 'label' => 'Excerpt', 'rules' => 'nullable|string|max:400'],
             'content' => ['type' => 'textarea', 'label' => 'Content (HTML)', 'rules' => 'nullable|string', 'rows' => 16],
             'image' => ['type' => 'image', 'label' => 'Cover image', 'dir' => 'journal', 'rules' => 'nullable|image|max:6144'],
-            'published_at' => ['type' => 'datetime', 'label' => 'Publish at (empty = draft)', 'rules' => 'nullable|date'],
+            'status' => ['type' => 'select', 'label' => 'Status', 'options' => ['draft' => 'Draft (hidden)', 'published' => 'Published', 'archived' => 'Archived (hidden, kept for later)'], 'rules' => 'sometimes|in:draft,published,archived', 'keep_if_missing' => true, 'default' => 'draft'],
+            'published_at' => ['type' => 'datetime', 'label' => 'Go live at (with status Published: a future time schedules it; empty means now)', 'rules' => 'nullable|date'],
             'meta_title' => ['type' => 'text', 'label' => 'SEO title', 'rules' => 'nullable|string|max:160'],
             'meta_description' => ['type' => 'textarea', 'label' => 'SEO description', 'rules' => 'nullable|string|max:320'],
             'seo_noindex' => ['type' => 'checkbox', 'label' => 'Hide from search engines (noindex, and left out of the sitemap)', 'default' => false],

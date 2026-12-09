@@ -158,6 +158,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'staff'])->group(fun
         Route::get('sections/{section}/edit', [$s, 'edit'])->name('sections.edit');
         Route::put('sections/{section}', [$s, 'update'])->name('sections.update');
         Route::delete('sections/{section}', [$s, 'destroy'])->name('sections.destroy');
+        Route::post('sections-reorder', [$s, 'reorder'])->name('sections.reorder');
         Route::post('sections/{section}/products', [$s, 'pin'])->name('sections.pin');
         Route::delete('sections/{section}/products/{product:id}', [$s, 'unpin'])->name('sections.unpin');
         Route::get('models', [$m, 'index'])->name('models');
@@ -212,10 +213,14 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'staff'])->group(fun
         Route::get('activity', [MiscController::class, 'activity'])->name('activity');
     });
 
+    Route::get('preview/{type}/{id}', [\App\Http\Controllers\Admin\PreviewController::class, 'show'])->middleware('staff:cms')->whereNumber('id')->name('preview');
+
     // Generic CRUD (permission checked per resource from config)
     Route::get('r/{key}', [ResourceController::class, 'index'])->name('resource.index');
     Route::get('r/{key}/create', [ResourceController::class, 'create'])->name('resource.create');
     Route::post('r/{key}', [ResourceController::class, 'store'])->name('resource.store');
+    Route::post('r/{key}/reorder', [ResourceController::class, 'reorder'])->name('resource.reorder');
+    Route::post('r/{key}/{id}/duplicate', [ResourceController::class, 'duplicate'])->name('resource.duplicate');
     Route::get('r/{key}/{id}/edit', [ResourceController::class, 'edit'])->name('resource.edit');
     Route::put('r/{key}/{id}', [ResourceController::class, 'update'])->name('resource.update');
     Route::delete('r/{key}/{id}', [ResourceController::class, 'destroy'])->name('resource.destroy');
