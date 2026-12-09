@@ -54,6 +54,7 @@
         ['Navigation', 'admin.resource.index', ['menu-items'], 'cms'],
         ['Pages', 'admin.resource.index', ['pages'], 'cms'],
         ['Blog', 'admin.resource.index', ['posts'], 'cms'],
+        ['Blog categories', 'admin.resource.index', ['post-categories'], 'cms'],
         ['FAQs', 'admin.resource.index', ['faqs'], 'cms'],
         ['Testimonials', 'admin.resource.index', ['testimonials'], 'cms'],
         ['Shipping rates', 'admin.resource.index', ['shipping-rates'], 'settings'],

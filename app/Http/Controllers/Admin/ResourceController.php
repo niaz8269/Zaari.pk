@@ -27,6 +27,7 @@ class ResourceController extends Controller
 
         return match ($src) {
             'categories' => \App\Models\Category::orderBy('name')->get()->mapWithKeys(fn ($c) => [$c->id => ($c->parent_id ? '— ' : '').$c->name])->all(),
+            'post_categories' => \App\Models\PostCategory::orderBy('position')->orderBy('name')->pluck('name', 'id')->all(),
             'size_guides' => \App\Models\SizeGuide::orderBy('name')->pluck('name', 'id')->all(),
             'option_types' => \App\Models\OptionType::orderBy('position')->pluck('name', 'id')->all(),
             'provinces' => collect(array_keys(config('zaari.provinces')))->mapWithKeys(fn ($p) => [$p => $p])->all(),

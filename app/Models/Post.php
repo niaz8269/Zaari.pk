@@ -9,7 +9,20 @@ use Illuminate\Database\Eloquent\Model;
 class Post extends Model
 {
     protected $guarded = [];
-    protected $casts = ['published_at' => 'datetime'];
+    protected $casts = ['published_at' => 'datetime', 'related_skus' => 'array'];
+
+    public function category() { return $this->belongsTo(PostCategory::class, 'post_category_id'); }
+
+    public function getByLineAttribute(): string { return $this->author_name ?: 'ZAARI'; }
+
+    /** In-stock products the story points to, by SKU (up to 4). Never invented: unknown or sold-out SKUs are skipped. */
+    public function relatedProducts()
+    {
+        $skus = array_values(array_filter((array) $this->related_skus));
+        if (! $skus) return collect();
+
+        return Product::active()->whereIn('sku', $skus)->with(['images', 'variants', 'category'])->get()->filter(fn ($p) => $p->in_stock)->take(4)->values();
+    }
 
     protected static function booted(): void
     {

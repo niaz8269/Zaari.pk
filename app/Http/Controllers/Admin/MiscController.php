@@ -20,7 +20,10 @@ class MiscController extends Controller
     // ---- Reviews ----
     public function reviews(Request $request)
     {
-        $reviews = Review::with('product')->when($request->query('status'), fn ($q, $s) => $q->where('status', $s))->latest()->paginate(25)->withQueryString();
+        $reviews = Review::with(['product', 'reports'])->withCount(['reports as open_reports' => fn ($q) => $q->whereNull('handled_at')])
+            ->when($request->query('status') === 'reported', fn ($q) => $q->whereHas('reports', fn ($r) => $r->whereNull('handled_at')))
+            ->when(in_array($request->query('status'), ['pending', 'approved', 'rejected'], true), fn ($q) => $q->where('status', $request->query('status')))
+            ->latest()->paginate(25)->withQueryString();
 
         return view('admin.reviews', compact('reviews'));
     }
@@ -33,6 +36,26 @@ class MiscController extends Controller
         Admin::log('review_'.$data['status'], $review);
 
         return back()->with('status', 'Review '.$data['status'].'.');
+    }
+
+    /** A public reply from the store, shown under the review. Empty text removes it. */
+    public function reviewReply(Request $request, Review $review)
+    {
+        $data = $request->validate(['reply' => ['nullable', 'string', 'max:600']]);
+        $text = trim((string) ($data['reply'] ?? ''));
+        $review->forceFill($text === '' ? ['reply' => null, 'replied_at' => null, 'replied_by' => null] : ['reply' => $text, 'replied_at' => now(), 'replied_by' => auth()->id()])->save();
+        Admin::log($text === '' ? 'review_reply_removed' : 'review_replied', $review);
+
+        return back()->with('status', $text === '' ? 'Reply removed.' : 'Reply saved. It shows under the review once the review is approved.');
+    }
+
+    /** Close the open customer reports on a review (it stays as it is; reject or delete it separately). */
+    public function reviewReportsHandled(Review $review)
+    {
+        $n = $review->reports()->whereNull('handled_at')->update(['handled_at' => now()]);
+        Admin::log('review_reports_handled', $review, $n.' report(s)');
+
+        return back()->with('status', 'Reports marked as handled.');
     }
 
     public function reviewDestroy(Review $review)

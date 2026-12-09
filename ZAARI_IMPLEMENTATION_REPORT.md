@@ -124,3 +124,6 @@ Database: `seo_noindex` and `canonical_url` on products, categories, collections
 
 ## Step D — CMS upgrade
 Database: `pages.status`, `pages.publish_at`, `posts.status` (migration `2026_12_17_000001_add_publishing_status`; existing unpublished pages and undated posts become drafts). `Page` and `Post` have `live()` scopes and a `state` label; the old `pages.is_published` is kept in step. New: staff preview route and `PreviewController`, `duplicate` and `reorder` actions in `ResourceController`, `ShowroomSectionController::reorder`, `admin/partials/sortable`. Sortable: homepage sections, banners, menu items, showroom departments. Duplicable: pages, posts, banners, homepage sections. Tests: `tests/Feature/StepD/CmsTest.php` (13). Full suite 382/382. Guide: `ZAARI_CMS_GUIDE.md`.
+
+## Step E — Content and trust
+Database (migration `2026_12_18_000001_content_and_trust`): `post_categories`, `posts.post_category_id/author_name/related_skus`, `reviews.reply/replied_at/replied_by`, `review_reports`. New: `PostCategory`, `ReviewReport`, `ReviewReportController`, `AbandonedCartMail`, `zaari:abandoned-carts` (hourly, default off via Settings), signed marketing-unsubscribe route. Tests: `tests/Feature/StepE/ContentAndTrustTest.php` (15). Full suite 397/397. Guide: Step E section of `ZAARI_CMS_GUIDE.md`.

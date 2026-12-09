@@ -136,6 +136,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'staff'])->group(fun
     Route::middleware('staff:reviews')->group(function () {
         Route::get('reviews', [MiscController::class, 'reviews'])->name('reviews');
         Route::put('reviews/{review}', [MiscController::class, 'reviewUpdate'])->name('reviews.update');
+        Route::put('reviews/{review}/reply', [MiscController::class, 'reviewReply'])->name('reviews.reply');
+        Route::post('reviews/{review}/reports-handled', [MiscController::class, 'reviewReportsHandled'])->name('reviews.reports-handled');
         Route::delete('reviews/{review}', [MiscController::class, 'reviewDestroy'])->name('reviews.destroy');
     });
 

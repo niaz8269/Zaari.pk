@@ -41,6 +41,9 @@ class SettingsController extends Controller
                 'brand_story_title' => ['Heading', 'text'], 'brand_story_body' => ['Text', 'textarea'],
                 'brand_story_image' => ['Photo (JPG, PNG or WebP; leave empty to keep the current one)', 'image'],
             ],
+            'Customer emails' => [
+                'abandoned_cart_email' => ['Send one "you left something in your bag" email (only to signed-in customers who agreed to marketing email, 6 hours to 3 days after leaving; needs the host cron job)', 'checkbox'],
+            ],
             'Social & integrations' => [
                 'instagram_url' => ['Instagram URL', 'text'], 'facebook_url' => ['Facebook URL', 'text'], 'tiktok_url' => ['TikTok URL', 'text'],
                 'ga4_id' => ['Google Analytics 4 ID (G-XXXXXXX)', 'text'], 'meta_pixel_id' => ['Meta Pixel ID', 'text'], 'gsc_verification' => ['Google Search Console verification code', 'text'],

@@ -120,6 +120,12 @@
                     @if($r->title)<h3 class="mt-2 !font-sans text-[15px] font-semibold">{{ $r->title }}</h3>@endif
                     <p class="mt-1 text-sm leading-6 text-charcoal">{{ $r->body }}</p>
                     <p class="mt-2 text-xs text-mute">{{ $r->author_name }} · {{ $r->created_at->format('d M Y') }}</p>
+                    @if($r->reply)<div class="mt-3 border-l-2 border-gold bg-white/5 py-2 pl-4 text-sm"><p class="text-[11px] font-semibold uppercase tracking-wider text-gold">Reply from ZAARI</p><p class="mt-1 leading-6">{{ $r->reply }}</p></div>@endif
+                    <details class="mt-2 text-xs text-mute"><summary class="cursor-pointer underline-offset-4 hover:underline">Report this review</summary>
+                        <form method="post" action="{{ route('reviews.report', $r) }}" class="mt-2 grid max-w-sm gap-2">@csrf
+                            <label class="sr-only" for="rr{{ $r->id }}">Reason</label><select id="rr{{ $r->id }}" name="reason" class="field !py-1.5 text-xs" required>@foreach(\App\Models\ReviewReport::REASONS as $k => $l)<option value="{{ $k }}">{{ $l }}</option>@endforeach</select>
+                            <label class="sr-only" for="rn{{ $r->id }}">Note (optional)</label><input id="rn{{ $r->id }}" name="note" maxlength="300" class="field !py-1.5 text-xs" placeholder="Note (optional)">
+                            <button class="btn-line !px-4 !py-1.5 !text-[11px]">Send report</button></form></details>
                 </article>
                 @endforeach
             </div>

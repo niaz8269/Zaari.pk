@@ -36,9 +36,18 @@ class PageController extends Controller
 
     public function journal()
     {
-        $posts = Post::live()->latest('published_at')->paginate(9);
+        $posts = Post::live()->with('category')->latest('published_at')->paginate(9);
 
         return view('pages.journal', compact('posts'));
+    }
+
+    public function journalCategory(string $slug)
+    {
+        $category = \App\Models\PostCategory::where('slug', $slug)->where('is_active', true)->firstOrFail();
+        $posts = Post::live()->where('post_category_id', $category->id)->latest('published_at')->paginate(9);
+        abort_if($posts->isEmpty() && (int) request()->query('page', 1) <= 1, 404);
+
+        return view('pages.journal', compact('posts', 'category'));
     }
 
     public function post(string $slug)
@@ -73,6 +82,14 @@ class PageController extends Controller
      * Only pages that should be found: noindex items, sold-out pairs and thin brand pages are left out.
      * Built from the database and cached for ten minutes.
      */
+    /** One-click opt-out from the link in a marketing email (the signed link proves it came from us). */
+    public function marketingUnsubscribe(\App\Models\User $user)
+    {
+        $user->forceFill(['marketing_consent' => false])->save();
+
+        return view('pages.unsubscribed');
+    }
+
     public function sitemap()
     {
         $xml = \Illuminate\Support\Facades\Cache::remember('sitemap.xml', 600, function () {
@@ -86,6 +103,7 @@ class PageController extends Controller
             foreach (Collection::where('is_active', true)->where('seo_noindex', false)->get(['slug', 'updated_at']) as $c) $entries->push(['loc' => route('collections.show', $c->slug), 'lastmod' => $mod($c)]);
             foreach (Page::live()->where('seo_noindex', false)->get(['slug', 'updated_at']) as $p) $entries->push(['loc' => route('page.show', $p->slug), 'lastmod' => $mod($p)]);
             foreach (Post::live()->where('seo_noindex', false)->get(['slug', 'updated_at']) as $p) $entries->push(['loc' => route('journal.show', $p->slug), 'lastmod' => $mod($p)]);
+            foreach (\App\Models\PostCategory::where('is_active', true)->whereHas('posts', fn ($q) => $q->live())->get(['slug', 'updated_at']) as $c) $entries->push(['loc' => route('journal.category', $c->slug), 'lastmod' => $mod($c)]);
             foreach (\App\Support\Brands::indexable() as $slug => $b) $entries->push(['loc' => route('brand.show', $slug)]);
             Product::active()->where('seo_noindex', false)->with(['images', 'variants'])->get()->filter(fn ($p) => $p->in_stock)->each(function ($p) use ($entries, $mod) {
                 $images = $p->images->take(5)->pluck('path')->filter(fn ($x) => $x && ! str_starts_with($x, 'placeholder:'))->map(fn ($x) => \App\Support\Media::url($x))->values()->all();

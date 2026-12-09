@@ -5,7 +5,7 @@
  * field types: text, textarea, number, select, checkbox, datetime, image, multiselect, list, grid
  */
 
-use App\Models\{Banner, Category, Collection, Coupon, Faq, HomepageSection, MenuItem, OptionType, OptionValue, Page, Post, ShippingRate, SizeGuide, Supplier, Testimonial};
+use App\Models\{PostCategory, Banner, Category, Collection, Coupon, Faq, HomepageSection, MenuItem, OptionType, OptionValue, Page, Post, ShippingRate, SizeGuide, Supplier, Testimonial};
 
 return [
     'suppliers' => [
@@ -189,12 +189,27 @@ return [
             'publish_at' => ['type' => 'datetime', 'label' => 'Go live at (optional: with status Published, the page appears at this time)', 'rules' => 'nullable|date'],
         ],
     ],
+    'post-categories' => [
+        'model' => PostCategory::class, 'title' => 'Blog categories', 'singular' => 'Blog category', 'permission' => 'cms', 'order' => ['position', 'name'],
+        'columns' => ['name' => 'Name', 'slug' => 'Slug', 'position' => 'Order', 'is_active' => 'Active'], 'sortable' => true,
+        'help' => 'Topics for journal posts, for example Care guides or Style notes. Each category gets its own page at /journal/category/<slug>. A category with no published post is hidden.',
+        'fields' => [
+            'name' => ['type' => 'text', 'label' => 'Name', 'rules' => 'required|string|max:80'],
+            'slug' => ['type' => 'text', 'label' => 'URL slug (auto if empty)', 'rules' => 'nullable|alpha_dash|max:100|unique:post_categories,slug,{id}'],
+            'description' => ['type' => 'textarea', 'label' => 'Short description (shown on the category page)', 'rules' => 'nullable|string|max:400', 'rows' => 3],
+            'position' => ['type' => 'number', 'label' => 'Sort order', 'rules' => 'nullable|integer|min:0', 'default' => 0],
+            'is_active' => ['type' => 'checkbox', 'label' => 'Active', 'default' => true],
+        ],
+    ],
     'posts' => [
         'model' => Post::class, 'title' => 'Journal posts', 'singular' => 'Post', 'permission' => 'cms', 'order' => ['published_at'], 'order_dir' => 'desc',
         'columns' => ['title' => 'Title', 'state' => 'Status', 'published_at' => 'Go-live', 'updated_at' => 'Updated'], 'duplicate' => true, 'preview' => 'post',
         'fields' => [
             'title' => ['type' => 'text', 'label' => 'Title', 'rules' => 'required|string|max:160'],
             'slug' => ['type' => 'text', 'label' => 'Slug (auto if empty)', 'rules' => 'nullable|alpha_dash|max:140|unique:posts,slug,{id}'],
+            'post_category_id' => ['type' => 'select', 'label' => 'Category', 'options' => 'post_categories', 'rules' => 'nullable|exists:post_categories,id', 'empty' => 'No category'],
+            'author_name' => ['type' => 'text', 'label' => 'Author (shown as the byline; empty = ZAARI)', 'rules' => 'nullable|string|max:80'],
+            'related_skus' => ['type' => 'list', 'label' => 'Shop the story: product SKUs, comma separated (up to 4 shown, only if in stock)', 'rules' => 'nullable|string|max:300'],
             'excerpt' => ['type' => 'textarea', 'label' => 'Excerpt', 'rules' => 'nullable|string|max:400'],
             'content' => ['type' => 'textarea', 'label' => 'Content (HTML)', 'rules' => 'nullable|string', 'rows' => 16],
             'image' => ['type' => 'image', 'label' => 'Cover image', 'dir' => 'journal', 'rules' => 'nullable|image|max:6144'],
