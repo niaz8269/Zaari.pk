@@ -8,7 +8,7 @@
 @endphp
 <article class="group relative" x-data="wishlistBtn({{ $p->id }}, {{ $wished ? 'true' : 'false' }})">
     <div class="relative" x-data="cardViews({{ $views->count() }})" @mouseenter="enter()" @mouseleave="leave()" @focusin="load()" @touchstart.passive="ts($event)" @touchend="te($event)">
-        <a href="{{ route('product.show', $p->slug) }}" class="card-media relative block aspect-[4/5] overflow-hidden bg-white" aria-label="{{ $p->name }}">
+        <a href="{{ route('product.show', $p->slug) }}" class="card-media relative block aspect-[4/5] overflow-hidden bg-white">
             <div class="absolute inset-0 {{ $soldOut ? 'opacity-60' : '' }}">
                 <img src="{{ $p->primary_image_url }}" {!! \App\Support\Media::set($cover?->path, '(min-width:1024px) 23vw, 48vw') !!} alt="{{ $cover->alt ?? $p->name }}" loading="lazy" width="640" height="800" class="card-view absolute inset-0 h-full w-full object-cover" :class="v === 0 ? '' : 'opacity-0'">
                 {{-- Other angles: fetched only when the card is first hovered, focused or swiped --}}

@@ -34,6 +34,8 @@ body.theme-boutique {
 .theme-boutique .text-gold-deep, .theme-boutique .eyebrow { color: #C9A24A; }
 .theme-boutique .text-sale { color: #e07b6e; }
 .theme-boutique .bg-ink { background-color: #14120f; }
+/* The sale colour is lightened for TEXT on the dark page (above); as a badge BACKGROUND with white text it must stay dark enough to read. */
+.theme-boutique .bg-sale { background-color: #9B2C2C; }
 .theme-boutique header.sticky { border-bottom-color: rgb(201 162 74 / .22); }
 
 /* buttons */

@@ -64,7 +64,7 @@
                 @if($category === null && $collection === null)
                 <fieldset class="border-b border-line py-5">
                     <legend class="eyebrow mb-3">Category</legend>
-                    <select name="category" class="field !py-2"><option value="">All categories</option>@foreach($categories as $id => $n)<option value="{{ $id }}" @selected(request('category') == $id)>{{ $n }}</option>@endforeach</select>
+                    <select name="category" class="field !py-2" aria-label="Category"><option value="">All categories</option>@foreach($categories as $id => $n)<option value="{{ $id }}" @selected(request('category') == $id)>{{ $n }}</option>@endforeach</select>
                 </fieldset>
                 @endif
 

@@ -68,7 +68,7 @@
         </div>
         @if(\App\Support\Showroom::enabled())
         {{-- Entrance to the virtual store: plain HTML/CSS, no 3D code is loaded here --}}
-        <a href="{{ route('virtual-store', ['enter' => 1]) }}" class="group relative block overflow-hidden bg-ink text-ivory" aria-label="Step inside the ZAARI virtual store">
+        <a href="{{ route('virtual-store', ['enter' => 1]) }}" class="group relative block overflow-hidden bg-ink text-ivory">
             <div class="pointer-events-none absolute inset-0" style="background: radial-gradient(55% 90% at 50% 100%, rgba(201,162,74,.28), transparent 70%), linear-gradient(180deg, #0a0b0e, #17140f);"></div>
             <div class="pointer-events-none absolute inset-x-[8%] bottom-0 h-[46%] border-x border-t border-gold/40" style="background: linear-gradient(180deg, rgba(255,226,168,.10), rgba(255,226,168,.02));" aria-hidden="true"></div>
             <div class="container-z relative flex flex-col items-start justify-between gap-5 py-10 sm:flex-row sm:items-center sm:py-14">

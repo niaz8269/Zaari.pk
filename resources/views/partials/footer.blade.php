@@ -11,14 +11,14 @@
         </div>
         @foreach(['footer_shop' => 'Shop', 'footer_help' => 'Help', 'footer_company' => 'Company'] as $loc => $title)
         <div>
-            <h3 class="eyebrow mb-4 !text-gold">{{ $title }}</h3>
+            <p role="heading" aria-level="2" class="eyebrow mb-4 !text-gold">{{ $title }}</p>
             <ul class="space-y-2.5 text-sm text-ivory/80">
                 @foreach($footerMenus[$loc] ?? [] as $m)<li><a href="{{ url($m->url) }}" class="hover:text-ivory">{{ $m->label }}</a></li>@endforeach
             </ul>
         </div>
         @endforeach
         <div>
-            <h3 class="eyebrow mb-4 !text-gold">Newsletter</h3>
+            <p role="heading" aria-level="2" class="eyebrow mb-4 !text-gold">Newsletter</p>
             <p class="text-sm leading-6 text-ivory/70">New arrivals and private offers, no spam.</p>
             <form x-data="newsletterForm('footer')" @submit.prevent="submit($el)" class="mt-4">
                 <div class="flex"><input type="email" x-model="email" required placeholder="Your email" aria-label="Email address" class="w-full border border-ivory/30 bg-transparent px-3 py-2.5 text-sm text-ivory placeholder:text-ivory/40 focus:border-gold focus:outline-none">

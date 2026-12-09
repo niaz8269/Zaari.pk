@@ -133,3 +133,6 @@ Database: `showroom_sections.layout` (migration `2026_12_19_000001_add_showroom_
 
 ## Step G — Security re-audit
 See `ZAARI_SECURITY_REPORT.md`. Code changes: security headers now global (also on 404s) with safe CSP directives, `public/.htaccess` upload-script guard, `filesystems.local.serve=false`, http/https-only canonical URLs. Server permission fixes applied at deploy. Tests: `tests/Feature/StepG/SecurityTest.php` (14). Full suite 422/422. `npm audit` 0 vulnerabilities; `composer audit --locked` clean.
+
+## Step H — Final QA
+Added development-only tools (`@playwright/test`, `@axe-core/playwright`; nothing ships to the live site) and `tests/e2e/` (pages, shopping journey, showroom, accessibility) over four viewports; 24/24 pass. Defects found and fixed: welcome pop-up delay on first visit (~12 s → ~4 s), label-in-name on product cards and home tile, unlabeled category select, sale-badge contrast, footer heading order, label font size. Docs: `ZAARI_FINAL_QA_REPORT.md`, `ZAARI_TESTING_GUIDE.md`, `ZAARI_LAUNCH_CHECKLIST.md`. Server tests 422/422.
