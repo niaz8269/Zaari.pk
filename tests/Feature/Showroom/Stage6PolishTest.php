@@ -30,7 +30,9 @@ class Stage6PolishTest extends TestCase
     {
         $a = file_get_contents(resource_path('js/showroom/audio.js'));
         $this->assertStringNotContainsString('autoplay', strtolower(str_replace('autoplay rules', '', $a)));
-        $this->assertStringNotContainsString('new Audio(', $a);
+        // A track is only ever played if the admin uploaded one (passed in as `music`); nothing is bundled or autoplayed.
+        $this->assertSame(1, substr_count($a, 'new Audio('));
+        $this->assertStringContainsString("if (!music || !ctx) return false;", $a);
         foreach (['.mp3', '.wav', '.ogg', '.m4a', 'fetch(', 'XMLHttpRequest'] as $x) $this->assertStringNotContainsString($x, $a, "no downloaded audio: $x");
         $this->assertStringContainsString("read(K.on, '0')", $a);                                // default is off
         $this->assertStringContainsString('el.addEventListener(\'pointerdown\', go, { once: true })', $a);   // a remembered "on" waits for a real gesture
