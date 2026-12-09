@@ -24,3 +24,14 @@ Finding: the weight is almost entirely images. Every phone downloaded the full-s
 - Showroom 3D textures are not touched (they have their own quality tiers).
 
 ## After (to be filled in after deploy)
+
+Deployed 2026-12-09; the backfill command wrote 108 smaller copies for the 52 existing images. (The first backfill wrote none: the live GD library makes `imagescale` return false. Resizing now uses `imagecopyresampled`, which also protects normal uploads.) Same Lighthouse setup, two runs each:
+
+| Page | Page weight before → after | LCP before → after (2 runs) | Score before → after (2 runs) |
+|---|---|---|---|
+| Home | 3,154 → 1,259 KB | 6.2 s → 4.7 / 2.7 s | 70 → 50 / 66 |
+| Shop | 1,979 → 728 KB | 5.0 s → 4.6 / 4.6 s | 79 → 56 / 76 |
+| Virtual Store landing | 995 → 995 KB (unchanged) | 1.8 s → 2.0 / 2.1 s | 83 → 72 / 83 |
+| Product | 1,671 → 848 KB | 5.0 s → 4.6 / 4.5 s | 73 → 56 / 51 |
+
+Reading the numbers honestly: page weight fell 50–60 % on the pages with product photos and LCP improved. The scores did **not** improve, because Total Blocking Time (CPU work) swung wildly between runs on this PC (for example the unchanged Virtual Store page: 540, 1,450, 530 ms). Step B did not touch JavaScript, so those swings are measurement noise, but it means the score is not a reliable before/after judge here. A quiet-machine run or Search Console field data is needed for a trustworthy score. Remaining LCP on Shop and Product is the text/hero render path, a candidate for a later pass (script deferral, hero preload).
