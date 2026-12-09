@@ -40,7 +40,7 @@ class ImageService
         $w = imagesx($img);
         $h = imagesy($img);
         if ($w > $maxWidth) {
-            $img = imagescale($img, $maxWidth, (int) round($h * $maxWidth / $w), IMG_BICUBIC);
+            $img = self::resize($img, $maxWidth, (int) round($h * $maxWidth / $w)) ?: $img;
         }
         imagepalettetotruecolor($img);
         imagealphablending($img, true);
@@ -55,6 +55,16 @@ class ImageService
         self::makeVariants($path);
 
         return $path;
+    }
+
+    /** Resample to a new size. (imagescale returns false on some hosts, so this uses imagecopyresampled.) */
+    private static function resize(\GdImage $src, int $w, int $h): \GdImage|false
+    {
+        $dst = imagecreatetruecolor($w, $h);
+        imagealphablending($dst, false);
+        imagesavealpha($dst, true);
+
+        return imagecopyresampled($dst, $src, 0, 0, 0, 0, $w, $h, imagesx($src), imagesy($src)) ? $dst : false;
     }
 
     /** Widths of the smaller copies served through srcset. */
@@ -99,7 +109,7 @@ class ImageService
             if ($target >= $w || (! $force && $disk->exists($to))) {
                 continue;
             }
-            $small = imagescale($img, $target, (int) round($h * $target / $w), IMG_BICUBIC);
+            $small = self::resize($img, $target, (int) round($h * $target / $w));
             if (! $small) {
                 continue;
             }
