@@ -1,8 +1,10 @@
 import Alpine from 'alpinejs';
+import { track } from './analytics';
 
 const csrf = () => document.querySelector('meta[name="csrf-token"]')?.content;
 
 window.zaari = {
+    track,
     async post(url, data = {}) {
         const res = await fetch(url, {
             method: 'POST',
@@ -12,6 +14,11 @@ window.zaari = {
         });
         const json = await res.json().catch(() => ({}));
         if (!res.ok) throw Object.assign(new Error(json.message || 'Something went wrong'), { status: res.status, json });
+        // shop events that follow from a server-confirmed action (never fired for a failed request)
+        try {
+            if (url === '/wishlist/toggle' && json.active) window.zaari.track?.('add_to_wishlist', { items: [{ item_id: String(data.product_id) }] });
+            else if (url === '/cart/remove') window.zaari.track?.('remove_from_cart', {});
+        } catch (e) {}
         return json;
     },
     money: (n) => 'Rs. ' + Number(n).toLocaleString('en-PK'),
@@ -105,6 +112,7 @@ Alpine.data('buybox', (cfg) => ({
             // Everything below runs only after the server accepted the item.
             const j = await window.zaari.post('/cart/add', { variant_id: this.variant.id, quantity: this.qty });
             Alpine.store('ui').cartCount = j.count;
+            if (cfg.item) window.zaari.track?.('add_to_cart', { value: this.price * this.qty, items: [{ ...cfg.item, item_variant: this.variant.size, price: this.price, quantity: this.qty }] });
             if (buyNow) { window.location = '/checkout'; return; }
             this.done = true;
             setTimeout(() => (this.done = false), 1800);

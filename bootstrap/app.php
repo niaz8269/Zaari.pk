@@ -27,6 +27,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->validateCsrfTokens(except: ['webhooks/whatsapp']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // A page that is not found may have moved: look for a 301 (only now, so normal requests cost nothing extra).
+        $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\NotFoundHttpException $e, \Illuminate\Http\Request $request) {
+            if (! $request->isMethod('GET') || $request->is('admin/*', 'api/*')) return null;
+            try { $hit = app(\App\Services\RedirectService::class)->resolve($request->path()); } catch (\Throwable $x) { return null; }
+
+            return $hit ? redirect()->away($hit[0], $hit[1]) : null;
+        });
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

@@ -3,6 +3,7 @@
 @section('noindex', '1')
 
 @section('content')
+@include('partials.zx', ['zx' => [['purchase', ['transaction_id' => $order->number, 'value' => (int) $order->total, 'shipping' => (int) $order->shipping, 'items' => $order->items->map(fn ($i) => ['item_id' => $i->sku, 'item_name' => $i->name, 'item_variant' => $i->size, 'price' => (int) $i->unit_price, 'quantity' => (int) $i->quantity])->values()->all()]]]])
 <div class="container-z max-w-3xl pt-10 lg:pt-16">
     <div class="text-center">
         <div class="is-done mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-ok text-white"><svg class="check-draw h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>

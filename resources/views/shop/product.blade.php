@@ -23,6 +23,7 @@
 @endpush
 
 @section('content')
+@include('partials.zx', ['zx' => [['view_item', ['value' => (int) $product->current_price, 'items' => [\App\Support\Analytics::item($product)]]]]])
 <div x-data="gallery(@js($buy['images']))" data-product @color-change="setColor($event.detail.id)" @keydown.escape.window="lightbox = false" @keydown.arrow-right.window="lightbox && next()" @keydown.arrow-left.window="lightbox && prev()">
 <div class="container-z pt-6">
     @include('partials.breadcrumbs', ['crumbs' => $crumbs])

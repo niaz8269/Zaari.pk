@@ -277,6 +277,7 @@ class ShopController extends Controller
         })->values();
 
         return [
+            'item' => \App\Support\Analytics::item($product),
             'variants' => $variants,
             'colors' => $colors->sortBy('pos')->values(),
             'price' => (int) $product->current_price,

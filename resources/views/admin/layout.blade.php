@@ -7,7 +7,6 @@
     <meta name="robots" content="noindex, nofollow">
     <title>@yield('title', 'Admin') | ZAARI Admin</title>
     <link rel="icon" type="image/svg+xml" href="{{ asset('brand/zaari-symbol-gold.svg') }}">
-    <link href="https://fonts.bunny.net/css?family=cormorant-garamond:500,600|inter:400,500,600&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-[#F7F5EF]" x-data="{ nav: false }">
@@ -48,6 +47,7 @@
         ['Reviews', 'admin.reviews', [], 'reviews'],
         ['Coupons', 'admin.resource.index', ['coupons'], 'marketing'],
         ['Banners', 'admin.resource.index', ['banners'], 'marketing'],
+        ['Redirects (301)', 'admin.redirects.index', [], 'cms'],
         ['Subscribers', 'admin.subscribers', [], 'marketing'],
         ['Abandoned carts', 'admin.carts', [], 'marketing'],
         ['Homepage sections', 'admin.resource.index', ['homepage-sections'], 'cms'],

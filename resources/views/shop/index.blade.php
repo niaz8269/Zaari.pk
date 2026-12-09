@@ -11,6 +11,7 @@
 @endphp
 
 @section('content')
+@include('partials.zx', ['zx' => $term !== null && $term !== '' ? [['search', ['search_term' => mb_substr($term, 0, 80)]]] : array_merge([['view_item_list', ['item_list_name' => $title]]], $active > 0 ? [['filter_use', ['filter_count' => $active]]] : [])])
 <div class="container-z pt-6" x-data="{ filters: false }">
     @include('partials.breadcrumbs', ['crumbs' => $breadcrumbs])
 

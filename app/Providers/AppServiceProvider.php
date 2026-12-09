@@ -25,6 +25,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Paginator::defaultView('partials.pagination');
+        foreach ([\App\Models\Product::class, \App\Models\Category::class, \App\Models\Collection::class, \App\Models\Post::class, \App\Models\Page::class] as $m) $m::observe(\App\Observers\SlugRedirectObserver::class);
 
         // Catch N+1 queries early: outside production, lazy loading is logged (never thrown, never active on the live site).
         if (! $this->app->isProduction()) {

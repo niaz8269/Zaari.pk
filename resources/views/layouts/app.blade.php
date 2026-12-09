@@ -26,8 +26,8 @@
 
     <link rel="icon" type="image/svg+xml" href="{{ asset('brand/zaari-symbol-gold.svg') }}">
     <link rel="apple-touch-icon" href="{{ asset('brand/zaari-symbol-gold.png') }}">
-    <link rel="preconnect" href="https://fonts.bunny.net" crossorigin>
-    <link href="https://fonts.bunny.net/css?family=cormorant-garamond:500,600|inter:400,500,600&display=swap" rel="stylesheet">
+    <link rel="preload" href="{{ asset('fonts/inter-latin-400-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="{{ asset('fonts/cormorant-garamond-latin-500-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <script type="application/ld+json">{!! json_encode(['@context' => 'https://schema.org', '@type' => 'Organization', 'name' => 'ZAARI', 'url' => url('/'), 'logo' => asset('brand/zaari-symbol-gold.png'), 'email' => setting('support_email'), 'sameAs' => array_values(array_filter([setting('instagram_url'), setting('facebook_url'), setting('tiktok_url')]))], JSON_UNESCAPED_SLASHES) !!}</script>
     @stack('schema')

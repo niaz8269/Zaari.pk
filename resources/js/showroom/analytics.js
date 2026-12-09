@@ -29,7 +29,7 @@ function flush() {
 
 export function track(e, { product = null, section = null } = {}) {
     queue.push({ e, ...(product ? { product } : {}), ...(section ? { section } : {}) });
-    try { if (typeof window.gtag === 'function') window.gtag('event', 'showroom_' + e, { product_id: product || undefined, section: section || undefined }); } catch (err) {}
+    try { window.zaari?.track?.('showroom_' + e, { product_id: product || undefined, section: section || undefined }); } catch (err) {}     // respects Do Not Track
     if (e === 'exit' || e === 'checkout_click' || e === 'view_product') flush(); else if (!timer) timer = setTimeout(flush, 2500);
 }
 

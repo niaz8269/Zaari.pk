@@ -97,3 +97,24 @@ Photo cards for products (not 3D shoes) so every item is real and loads fast; GL
 
 ## Known limits
 Real-device performance unmeasured (checklist in the testing report); product displays are flat photo cards; GLB models appear only once uploaded and approved.
+
+---
+
+# Master brief, Step A: foundations (redirects, shop analytics, fonts)
+
+Status: built and tested locally; **not deployed**. Cron is a step for you (below).
+
+| Item | Result |
+|---|---|
+| 301 redirect manager | `redirects` table; consulted only on a 404; chains up to 5 hops, loops refused; admin screen with validation (no live-page, loop, admin, external-scheme or `//` targets); automatic redirect when a product, category, collection, article or page slug changes; hit counters. 7 tests |
+| Shop analytics events | `resources/js/analytics.js`: view_item, view_item_list, search, filter_use, add_to_cart, remove_from_cart, add_to_wishlist, begin_checkout, purchase (once per order), generate_lead, whatsapp_click, showroom_*. Honours Do Not Track and Global Privacy Control; no personal data; silent without GA4/Pixel ids. 6 tests. A browser check found and fixed a real bug (an import-order problem would have dropped cart and wishlist events) |
+| Self-hosted fonts | Inter 400/500/600 and Cormorant Garamond 500/600 (Latin) in `/fonts`, two preloaded; zero third-party requests verified in the browser |
+| Host cron | **Needs you**: see below |
+
+## Cron on 20i (needed for scheduled tasks, queued campaigns, reservation expiry)
+In the 20i control panel (Hosting > Manage > Scheduled Tasks / Cron), add one task that runs every minute:
+`cd /home/sites/43a/1/17a3d47ca4/zaari && /usr/php83/usr/bin/php artisan schedule:run`
+After it has run for a few minutes, tell me and I will set the queue to the database, verify a queued job runs, and test it. Until then the queue stays synchronous (safe, just not in the background).
+
+## Not verified
+Live GA4 receipt of events (no GA4 id on the live site yet), real-device behaviour, and the cron job.

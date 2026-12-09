@@ -139,6 +139,14 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'staff'])->group(fun
         Route::delete('reviews/{review}', [MiscController::class, 'reviewDestroy'])->name('reviews.destroy');
     });
 
+    Route::middleware('staff:cms')->prefix('redirects')->name('redirects.')->group(function () {
+        $c = \App\Http\Controllers\Admin\RedirectController::class;
+        Route::get('/', [$c, 'index'])->name('index');
+        Route::post('/', [$c, 'store'])->name('store');
+        Route::post('{redirect}/toggle', [$c, 'toggle'])->name('toggle');
+        Route::delete('{redirect}', [$c, 'destroy'])->name('destroy');
+    });
+
     Route::middleware('staff:showroom')->prefix('showroom')->name('showroom.')->group(function () {
         $a = \App\Http\Controllers\Admin\ShowroomAdminController::class; $s = \App\Http\Controllers\Admin\ShowroomSectionController::class; $m = \App\Http\Controllers\Admin\ShowroomModelController::class;
         Route::get('/', [$a, 'settings'])->name('settings');

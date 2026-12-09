@@ -73,7 +73,7 @@ Alpine.data('leadPopup', (cfg) => ({
                 ...this.f, ft: cfg.ft, landing_page: location.pathname,
                 utm_source: q.get('utm_source') || '', utm_medium: q.get('utm_medium') || '', utm_campaign: q.get('utm_campaign') || '',
             });
-            this.done = true;
+            this.done = true; window.zaari?.track?.('generate_lead', { method: 'popup' });
             store.set('zl_done', '1'); setCookie('zaari_lead', 365);
             setTimeout(() => this.close(), 4500);
         } catch (e) {
