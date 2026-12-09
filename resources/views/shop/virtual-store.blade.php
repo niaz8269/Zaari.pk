@@ -2,8 +2,11 @@
 @section('title', 'Virtual Store | ZAARI')
 @section('description', 'Step inside the ZAARI virtual flagship store: a 3D showroom of real, inspected pairs. Prefer the normal shop? It is one click away.')
 
+@if(!empty($preview))@section('noindex', '1')@endif
+
 @section('content')
-<div id="sr-root" data-data-url="{{ route('virtual-store.data') }}" data-avail-url="{{ route('virtual-store.availability') }}" data-wordmark="{{ asset('brand/zaari-wordmark-gold.png') }}" data-has-stock="{{ count($departments) ? 1 : 0 }}" data-audio="{{ \App\Support\Showroom::audio() ? 1 : 0 }}" data-music="{{ \App\Support\Showroom::audio() ? \App\Support\Showroom::music() : '' }}" data-screen-text="{{ \App\Support\Showroom::screenText() }}" data-quality="{{ \App\Support\Showroom::quality() }}" data-events-url="{{ route('virtual-store.events') }}" data-cart-add-url="{{ route('cart.add') }}" data-wishlist-url="{{ route('wishlist.toggle') }}" data-login-url="{{ route('login') }}">
+@if(!empty($preview))<div class="relative z-[60] bg-gold px-4 py-2 text-center text-xs font-semibold uppercase tracking-widest text-ink" role="status">Staff preview: includes departments that are switched off · lighting: {{ \App\Support\Showroom::LIGHTING[$lighting][0] ?? $lighting }} · visits here are not counted</div>@endif
+<div id="sr-root" data-data-url="{{ route('virtual-store.data', !empty($preview) ? ['preview' => 1] : []) }}" data-lighting="{{ $lighting ?? \App\Support\Showroom::lighting() }}" data-preview="{{ !empty($preview) ? 1 : 0 }}" data-avail-url="{{ route('virtual-store.availability') }}" data-wordmark="{{ asset('brand/zaari-wordmark-gold.png') }}" data-has-stock="{{ count($departments) ? 1 : 0 }}" data-audio="{{ \App\Support\Showroom::audio() ? 1 : 0 }}" data-music="{{ \App\Support\Showroom::audio() ? \App\Support\Showroom::music() : '' }}" data-screen-text="{{ \App\Support\Showroom::screenText() }}" data-quality="{{ \App\Support\Showroom::quality() }}" data-events-url="{{ !empty($preview) ? '' : route('virtual-store.events') }}" data-cart-add-url="{{ route('cart.add') }}" data-wishlist-url="{{ route('wishlist.toggle') }}" data-login-url="{{ route('login') }}">
 
     {{-- Landing: plain HTML, no 3D code is loaded until the visitor chooses to enter --}}
     <section class="relative overflow-hidden bg-ink text-ivory">

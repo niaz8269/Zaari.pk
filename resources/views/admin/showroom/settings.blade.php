@@ -14,6 +14,11 @@
     <div><label class="label" for="q">Starting quality</label>
         <select id="q" name="quality" class="field">@foreach(['auto' => 'Automatic (recommended): chosen from the visitor\'s device', 'high' => 'High', 'balanced' => 'Balanced', 'performance' => 'Performance mode'] as $k => $l)<option value="{{ $k }}" @selected(old('quality', \App\Support\Showroom::quality()) === $k)>{{ $l }}</option>@endforeach</select>
         <p class="mt-1 text-xs text-mute">Visitors can still change quality themselves, and the choice they make is remembered.</p></div>
+    <fieldset><legend class="label">Lighting</legend>
+        <div class="mt-2 space-y-2">@foreach(\App\Support\Showroom::LIGHTING as $k => [$name, $desc])
+            <div class="flex items-start justify-between gap-3 border border-line p-3 text-sm has-[:checked]:border-ink"><label class="flex cursor-pointer items-start gap-2"><input type="radio" name="lighting" value="{{ $k }}" class="mt-1" @checked(old('lighting', \App\Support\Showroom::lighting()) === $k)><span><strong>{{ $name }}</strong><br><span class="text-xs text-mute">{{ $desc }}</span></span></label>
+                <a href="{{ route('virtual-store', ['preview' => 1, 'lighting' => $k, 'enter' => 1]) }}" target="_blank" rel="noopener" class="shrink-0 text-xs underline">Try it ↗</a></div>@endforeach</div>
+        <p class="mt-1 text-xs text-mute">"Try it" opens the store as a staff preview with that lighting, without saving. Pick one and Save to make it live for visitors.</p></fieldset>
     <div><label class="label" for="b">Entrance banner (optional background image)</label>
         @if($b = \App\Support\Showroom::banner())<img src="{{ $b }}" alt="" class="mb-2 h-24 w-auto border border-line"><label class="mb-2 flex items-center gap-2 text-sm"><input type="checkbox" name="remove_banner" value="1"> Remove this banner</label>@endif
         <input id="b" type="file" name="banner" accept="image/jpeg,image/png,image/webp" class="field"><p class="mt-1 text-xs text-mute">JPG, PNG or WebP up to 6 MB. It sits faintly behind the entrance text.</p></div>

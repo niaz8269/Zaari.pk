@@ -9,20 +9,33 @@ class VirtualStoreController extends Controller
 {
     public function __construct(protected ShowroomService $showroom) {}
 
-    public function show()
+    /** Staff with the showroom permission can add ?preview=1 (and ?lighting=bright|evening|warm) to see unpublished work. Never for visitors. */
+    protected function previewing(Request $request): bool
+    {
+        return $request->boolean('preview') && (bool) $request->user()?->allows('showroom');
+    }
+
+    public function show(Request $request)
     {
         abort_unless(\App\Support\Showroom::enabled(), 404);
-        $data = $this->showroom->payload();
+        $preview = $this->previewing($request);
+        $lighting = $preview && array_key_exists((string) $request->query('lighting'), \App\Support\Showroom::LIGHTING) ? $request->query('lighting') : \App\Support\Showroom::lighting();
+        $data = $this->showroom->payload($preview);
         // Plain-HTML list for visitors without WebGL and for search engines: only departments that really have products.
         $departments = collect($data['departments'])->map(fn ($d) => $d + ['link_url' => url($d['link'])])->all();
 
-        return view('shop.virtual-store', ['departments' => $departments, 'stats' => $this->showroom->stats()]);
+        $response = response()->view('shop.virtual-store', ['departments' => $departments, 'stats' => $this->showroom->stats(), 'preview' => $preview, 'lighting' => $lighting]);
+
+        return $preview ? $response->header('Cache-Control', 'no-store, private')->header('X-Robots-Tag', 'noindex, nofollow') : $response;
     }
 
     /** JSON for the 3D scene: departments that have products, with real product details. */
-    public function data()
+    public function data(Request $request)
     {
         abort_unless(\App\Support\Showroom::enabled(), 404);
+        if ($this->previewing($request)) {
+            return response()->json($this->showroom->payload(true))->header('Cache-Control', 'no-store, private');
+        }
 
         return response()->json($this->showroom->payload())->header('Cache-Control', 'public, max-age=30');
     }

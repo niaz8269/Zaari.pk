@@ -1,57 +1,30 @@
-# ZAARI Virtual Store: Admin Guide
+# ZAARI — Virtual Store admin guide (Step F)
 
-Everything about the virtual store is managed in the admin dashboard, so no developer is needed to feature a new product or collection. Menu entries (admin and manager roles): **Virtual store**, **Showroom departments**, **Showroom 3D models**, **Showroom report**.
+For staff with the Showroom permission (Manager, Admin). All screens are under Admin → Virtual store.
 
-## Virtual store (settings)
+## Layouts (per department)
+Admin → Virtual store → Departments → open a department → **Layout**. Three ready-made arrangements; you never type positions or coordinates.
 
-| Setting | What it does |
+| Layout | What visitors see |
 |---|---|
-| Virtual store is on | When off, `/virtual-store`, the homepage entrance and the data it uses all disappear; visitors simply see the normal shop. |
-| Offer optional sound | Sound is always off until a visitor turns it on. Untick to remove the sound controls completely. |
-| Entrance headline / text | The wording on the entrance page. |
-| Text on the big screen | The line shown under the ZAARI wordmark on the digital wall inside the store. |
-| Starting quality | Automatic (recommended), High, Balanced or Performance mode. Visitors can change it, and their choice is remembered. |
-| Entrance banner | Optional background image (JPG/PNG/WebP, up to 6 MB, checked and re-encoded). |
+| **Standard** (default) | The first product on the central stand, up to 12 more on the three shelves, eye-level shelf first. |
+| **Gallery** | The first product on the stand and only the eye-level shelf filled (5 products). More room around each pair. |
+| **Shelves only** | No feature stand; up to 12 products across the shelves, eye level first. |
 
-The right-hand panel lists what visitors see right now: each department and how many products it is showing. It refreshes about every minute.
+"Display places" still caps how many products a department uses; the layout then limits it further if the layout has fewer places. Products are always the real ones chosen by the department's rule or your pins.
 
-## Departments
+## Lighting
+Admin → Virtual store → Settings → **Lighting** (store-wide): **Warm boutique** (the original look), **Bright daylight**, **Evening spotlight**. Only colour and brightness change; nothing moves. The performance tiers (High / Balanced / Performance) still decide how many lights a phone gets.
 
-The store starts with ten departments: New Arrivals, Premium Finds, Nike, Adidas, Puma, New Balance, Running Shoes, Casual Sneakers, Sports Footwear and Best Deals. Add, edit, reorder, switch off or delete them. A department with nothing available is hidden automatically.
+## Preview before you publish
+- A department with "Department is on" unticked is a **draft**: visitors never see it.
+- **Departments → "Preview (includes switched-off)"** opens the real store as a staff-only preview that also shows the drafts, with a gold bar. Build or change a department, keep it off, preview it, then tick it on.
+- **Settings → Lighting → "Try it"** opens the store with that lighting **without saving**. Pick the one you like and press Save.
+- Previews are staff-only (visitors adding `?preview=1` get the normal store), never cached, hidden from search engines, and **not counted** in the usage report.
+- A preview shows saved departments. Save first, then preview. Departments with nothing in stock are still left out, as for visitors.
 
-**Name, tagline, colour, page.** The sign text, its accent colour, and the ordinary shop page that "Browse …" links to (a page on this site, starting with `/`).
-
-**How it is filled.**
-- *By rule only:* newest products (within N days), featured or Grade A, a brand, words in the category/name/type, or on sale right now.
-- *Hand-picked products first, then the rule:* pinned products appear first, in the order you set; the rule fills the rest.
-- *Hand-picked products only.*
-
-**Display places.** 1 to 13 per department: one feature plinth and up to twelve shelf places. On phones in Balanced mode ten are shown; in Performance mode six.
-
-**Pinning.** On a department's edit page choose a product and press **Pin**. Change the number beside a pinned product to reorder (the first one stands on the plinth); **Remove** unpins. Pinned products that are sold out or unpublished are skipped, never shown as available.
-
-Rules use real product data only (brand, category, product type, sale dates, featured flag, condition grade). Nothing is invented. Changes appear for visitors immediately.
-
-## 3D models
-
-Choose a product, choose a `.glb` file, **Upload**. The file is checked (format, size, triangle count, no external references, no unsupported compression); a refusal tells you why. See `ZAARI_3D_ASSET_GUIDELINES.md` for how to prepare models. Each product has at most one model. For each model you can add up to eight **hotspots**, hide it without deleting it, or delete it. The product's photographs are never affected.
-
-## Report
-
-Choose a date range. You see how many people opened the page, entered the showroom (and the entry rate), selected a shoe, opened a product page and added to the bag; which departments and products are most visited; device and quality split; and the **orders that began in the showroom** (any order containing an item added from the store; cancelled and returned orders are excluded) with their revenue and share of all orders. Counts are distinct visits using a random per-tab id: no personal data is collected.
-
-## Who can do what
-
-Admin and manager roles. Floor staff and customers cannot open these screens or change anything. Every change is written to the activity log.
-
-## Everyday tasks
-
-- **Feature a product:** Departments ▸ choose a department ▸ Pin the product ▸ set its position to 1 to put it on the feature plinth.
-- **Add a brand wall:** Departments ▸ New department ▸ rule *A brand* ▸ enter the brand exactly as it is spelled on your products.
-- **Run a promotion:** New department ▸ rule *On sale right now*, or pin the discounted products.
-- **Pause the store:** Virtual store ▸ untick "Virtual store is on" ▸ Save.
-- **Fix something that looks wrong:** check the product is published and in stock, and that its brand/category match the department's rule.
-
-## Configuration outside the dashboard
-
-`.env` / `config/showroom.php`: `SHOWROOM_ENABLED`, `SHOWROOM_AUDIO` (defaults used until a value is saved in the dashboard), `model_max_mb`, `model_max_triangles`, `cache_seconds` (how long department listings are cached; availability is never cached).
+## Not in Step F
+- Free placement of products by coordinates (deliberately not offered: it is easy to break the scene).
+- Per-department lighting, or custom colours for lights.
+- Scheduled go-live for a department.
+- Real-device and screenshot checks of every layout × lighting combination (Step H). Tested here by automated tests and one in-browser render of the Evening look with no errors.

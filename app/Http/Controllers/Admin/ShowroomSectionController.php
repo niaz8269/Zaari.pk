@@ -104,6 +104,7 @@ class ShowroomSectionController extends Controller
             'kind' => ['required', Rule::in(['rules', 'manual', 'mixed'])],
             'rule_type' => ['nullable', Rule::in(['none', 'newest', 'premium', 'brand', 'keywords', 'sale'])],
             'rule_days' => ['nullable', 'integer', 'min:1', 'max:365'], 'rule_brand' => ['nullable', 'string', 'max:60'], 'rule_words' => ['nullable', 'string', 'max:200'],
+            'layout' => ['sometimes', Rule::in(array_keys(ShowroomSection::LAYOUTS))],
             'slot_limit' => ['required', 'integer', 'min:1', 'max:13'], 'position' => ['required', 'integer', 'min:0', 'max:999'],
         ], ['link.regex' => 'Use a page on this site, starting with a slash, for example /shop?q=nike.']);
 
@@ -119,7 +120,7 @@ class ShowroomSectionController extends Controller
         if ($d['kind'] !== 'manual' && $type === 'keywords' && empty($rule['words'])) abort(back()->withErrors(['rule_words' => 'Enter at least one word, separated by commas.'])->withInput());
 
         return ['title' => $d['title'], 'tagline' => $d['tagline'] ?? null, 'accent' => strtoupper($d['accent']), 'link' => $d['link'] ?? null, 'kind' => $d['kind'], 'rule' => $rule, 'slot_limit' => (int) $d['slot_limit'],
-            'position' => (int) $d['position'], 'is_active' => $request->boolean('is_active')];
+            'position' => (int) $d['position'], 'is_active' => $request->boolean('is_active')] + (isset($d['layout']) ? ['layout' => $d['layout']] : []);
     }
 
     protected function uniqueKey(string $source): string

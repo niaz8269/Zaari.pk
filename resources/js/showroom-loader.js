@@ -59,7 +59,7 @@ if (root) {
     async function launch({ instant = false, startAt = 0 } = {}) {
         const mod = await import('./showroom/index.js');
         ctl = await mod.startShowroom({
-            root, mount, dataUrl: root.dataset.dataUrl, screenText: root.dataset.screenText, availUrl: root.dataset.availUrl, tier: cap.tier, coarse: !!cap.coarse, reducedMotion: reduced, wordmarkUrl: root.dataset.wordmark,
+            root, mount, dataUrl: root.dataset.dataUrl, screenText: root.dataset.screenText, lighting: root.dataset.lighting || 'warm', availUrl: root.dataset.availUrl, tier: cap.tier, coarse: !!cap.coarse, reducedMotion: reduced, wordmarkUrl: root.dataset.wordmark,
             instant, startAt, onProgress: setProgress, onError: showError,
             onLost: () => { if (ctl) recover(); else showError('The 3D view was interrupted by the device. Please reopen it or continue shopping normally.'); },
             onEntered: () => { skipBtn.classList.add('hidden'); hud.classList.remove('hidden'); hud.classList.add('flex'); },
@@ -151,7 +151,7 @@ if (root) {
     // Links from the menu and home page arrive with ?enter=1 and go straight in (the loading screen shows progress).
     // On Data Saver or a slow connection we stay on this page instead, so nobody downloads the 3D code by accident.
     const direct = new URLSearchParams(location.search).get('enter') === '1';
-    if (direct) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }
+    if (direct) { try { const p = new URLSearchParams(location.search); p.delete('enter'); history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : '')); } catch (e) {} }
     if (direct && cap.ok && root.dataset.hasStock === '1' && !cap.saveData && !cap.slow) open();
     skipBtn.addEventListener('click', () => ctl && ctl.skipIntro());
     root.querySelectorAll('[data-sr-exit]').forEach((b) => b.addEventListener('click', close));

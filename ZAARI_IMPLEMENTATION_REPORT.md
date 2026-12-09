@@ -127,3 +127,6 @@ Database: `pages.status`, `pages.publish_at`, `posts.status` (migration `2026_12
 
 ## Step E — Content and trust
 Database (migration `2026_12_18_000001_content_and_trust`): `post_categories`, `posts.post_category_id/author_name/related_skus`, `reviews.reply/replied_at/replied_by`, `review_reports`. New: `PostCategory`, `ReviewReport`, `ReviewReportController`, `AbandonedCartMail`, `zaari:abandoned-carts` (hourly, default off via Settings), signed marketing-unsubscribe route. Tests: `tests/Feature/StepE/ContentAndTrustTest.php` (15). Full suite 397/397. Guide: Step E section of `ZAARI_CMS_GUIDE.md`.
+
+## Step F — Showroom admin v2
+Database: `showroom_sections.layout` (migration `2026_12_19_000001_add_showroom_layout`); lighting is the setting `showroom_lighting`. Layouts (standard / gallery / shelves) are applied in `displays.js`; lighting looks (warm / bright / evening) in `scene/building.js`. Staff preview: `?preview=1` (permission-checked, uncached, noindex, events not recorded). Tests: `tests/Feature/StepF/ShowroomAdminV2Test.php` (11). Full suite 408/408. Guide: `ZAARI_SHOWROOM_ADMIN_GUIDE.md`.

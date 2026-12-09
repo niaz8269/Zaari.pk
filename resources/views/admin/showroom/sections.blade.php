@@ -1,7 +1,7 @@
 @extends('admin.layout')
 @section('title', 'Showroom departments')
 @section('content')
-<div class="flex flex-wrap items-center justify-between gap-3"><h1 class="text-4xl">Showroom departments</h1><a href="{{ route('admin.showroom.sections.create') }}" class="btn-dark !px-5 !py-2.5">New department</a></div>
+<div class="flex flex-wrap items-center justify-between gap-3"><h1 class="text-4xl">Showroom departments</h1><span class="flex gap-2"><a href="{{ route('virtual-store', ['preview' => 1, 'enter' => 1]) }}" target="_blank" rel="noopener" class="btn-line !px-5 !py-2.5">Preview (includes switched-off) ↗</a><a href="{{ route('admin.showroom.sections.create') }}" class="btn-dark !px-5 !py-2.5">New department</a></span></div>
 <p class="mt-1 text-sm text-mute">Each department is a wall in the virtual store. Fill it by a rule (brand, new arrivals, sale…), by hand-picked products, or both. A department with nothing in stock is hidden from visitors.</p>
 <div class="mt-5">@include('admin.showroom._nav')</div>
 <p id="sort-status" class="mt-4 text-xs text-mute" aria-live="polite">Drag the ⋮⋮ handle (or use ▲ ▼) to change the order of the walls. It saves as soon as you drop.</p>

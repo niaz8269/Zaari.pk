@@ -21,10 +21,14 @@
             <div><label class="label" for="rw">Words (comma separated)</label><input id="rw" name="rule_words" class="field" maxlength="200" value="{{ old('rule_words', implode(', ', $r['words'] ?? [])) }}" placeholder="running, runner"></div>
         </div>
         <p class="mt-2 text-xs text-mute">Only products that are published and in stock are ever shown. Rules use real product data: they never invent brands or details.</p></fieldset>
+    <fieldset class="border-t border-line pt-4"><legend class="label">Layout</legend>
+        <div class="mt-2 grid gap-3 sm:grid-cols-3">@foreach(\App\Models\ShowroomSection::LAYOUTS as $k => [$name, $desc])
+            <label class="flex cursor-pointer items-start gap-2 border border-line p-3 text-sm has-[:checked]:border-ink"><input type="radio" name="layout" value="{{ $k }}" class="mt-1" @checked(old('layout', $section->layout ?: 'standard') === $k)><span><strong>{{ $name }}</strong><br><span class="text-xs text-mute">{{ $desc }}</span></span></label>@endforeach</div>
+        <p class="mt-2 text-xs text-mute">Ready-made arrangements only: you never type positions. "Display places" below caps how many products are used.</p></fieldset>
     <div class="grid gap-4 border-t border-line pt-4 sm:grid-cols-3">
         <div><label class="label" for="sl">Display places (1 to 13)</label><input id="sl" type="number" name="slot_limit" min="1" max="13" class="field" value="{{ old('slot_limit', $section->slot_limit) }}" required></div>
         <div><label class="label" for="po">Order in the store</label><input id="po" type="number" name="position" min="0" max="999" class="field" value="{{ old('position', $section->position) }}" required></div>
-        <label class="flex items-center gap-2 pt-6 text-sm"><input type="checkbox" name="is_active" value="1" @checked(old('is_active', $section->is_active))> Department is on</label>
+        <label class="flex items-center gap-2 pt-6 text-sm"><input type="checkbox" name="is_active" value="1" @checked(old('is_active', $section->is_active))> Department is on <span class="text-xs text-mute">(untick to keep it as a draft, then use "Preview" on the departments list to see it first)</span></label>
     </div>
     <button class="btn-dark !px-6 !py-2.5">Save department</button>
     @if($section->exists)<button form="del" class="ml-3 text-sm text-sale underline">Delete department</button>@endif

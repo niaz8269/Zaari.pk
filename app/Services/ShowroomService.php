@@ -41,15 +41,15 @@ class ShowroomService
     }
 
     /** Active departments in display order: from the admin, or the defaults in config when none have been created. */
-    public function sections(): Collection
+    public function sections(bool $preview = false): Collection
     {
-        $rows = ShowroomSection::query()->where('is_active', true)->orderBy('position')->orderBy('id')->with('products:id')->get();
+        $rows = ShowroomSection::query()->when(! $preview, fn ($q) => $q->where('is_active', true))->orderBy('position')->orderBy('id')->with('products:id')->get();
         if ($rows->isNotEmpty() || ShowroomSection::query()->exists()) {
-            return $rows->map(fn ($s) => ['key' => $s->key, 'title' => $s->title, 'tagline' => (string) $s->tagline, 'accent' => $s->accent ?: '#C9A24A', 'link' => $s->link ?: '/shop', 'kind' => $s->kind, 'rule' => $s->rule ?? [],
+            return $rows->map(fn ($s) => ['key' => $s->key, 'title' => $s->title, 'tagline' => (string) $s->tagline, 'accent' => $s->accent ?: '#C9A24A', 'link' => $s->link ?: '/shop', 'layout' => array_key_exists((string) $s->layout, ShowroomSection::LAYOUTS) ? $s->layout : 'standard', 'draft' => ! $s->is_active, 'kind' => $s->kind, 'rule' => $s->rule ?? [],
                 'slots' => max(1, min(13, (int) $s->slot_limit)), 'pinned' => $s->products->pluck('id')->all()]);
         }
 
-        return collect(config('showroom.departments'))->map(fn ($d) => ['key' => $d['key'], 'title' => $d['title'], 'tagline' => $d['tagline'] ?? '', 'accent' => $d['accent'] ?? '#C9A24A', 'link' => $d['link'] ?? '/shop', 'kind' => 'rules', 'rule' => $d['rule'] ?? [], 'slots' => (int) config('showroom.slots_per_department'), 'pinned' => []]);
+        return collect(config('showroom.departments'))->map(fn ($d) => ['key' => $d['key'], 'title' => $d['title'], 'tagline' => $d['tagline'] ?? '', 'accent' => $d['accent'] ?? '#C9A24A', 'link' => $d['link'] ?? '/shop', 'kind' => 'rules', 'layout' => 'standard', 'draft' => false, 'rule' => $d['rule'] ?? [], 'slots' => (int) config('showroom.slots_per_department'), 'pinned' => []]);
     }
 
     protected function applyRule(Builder $q, array $rule): ?Builder
@@ -142,18 +142,21 @@ class ShowroomService
     }
 
     /** Departments with their products. Empty departments are left out. Cached briefly; live stock comes from availability(). */
-    public function payload(): array
+    public function payload(bool $preview = false): array
     {
-        return Cache::remember(self::CACHE_KEY, (int) config('showroom.cache_seconds'), function () {
+        $build = function () use ($preview) {
             $out = [];
-            foreach ($this->sections() as $dept) {
+            foreach ($this->sections($preview) as $dept) {
                 $products = $this->productsFor($dept);
                 if ($products->isEmpty()) continue;
-                $out[] = ['key' => $dept['key'], 'title' => $dept['title'], 'tagline' => $dept['tagline'], 'accent' => $dept['accent'], 'link' => $dept['link'], 'products' => $products->map(fn ($p) => $this->describe($p))->all()];
+                $out[] = ['key' => $dept['key'], 'title' => $dept['title'], 'tagline' => $dept['tagline'], 'accent' => $dept['accent'], 'link' => $dept['link'], 'layout' => $dept['layout'] ?? 'standard', 'draft' => (bool) ($dept['draft'] ?? false), 'products' => $products->map(fn ($p) => $this->describe($p))->all()];
             }
 
             return ['departments' => $out, 'generated_at' => now()->toIso8601String()];
-        });
+        };
+
+        // A staff preview (which also shows departments that are switched off) is built fresh and never enters the public cache.
+        return $preview ? $build() : Cache::remember(self::CACHE_KEY, (int) config('showroom.cache_seconds'), $build);
     }
 
     /** Live state for the products on screen. Never cached. A product that is hidden, deleted or sold out reports as unavailable. */

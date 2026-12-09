@@ -30,9 +30,11 @@ class ShowroomAdminController extends Controller
             'quality' => ['required', 'in:auto,high,balanced,performance'],
             'banner' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:6144'],
             'music' => ['nullable', 'file', 'mimes:mp3,ogg,m4a,wav', 'max:8192'],
+            'lighting' => ['sometimes', 'in:'.implode(',', array_keys(Showroom::LIGHTING))],
         ]);
         Setting::put('showroom_enabled', $request->boolean('enabled') ? '1' : '0');
         Setting::put('showroom_audio', $request->boolean('audio') ? '1' : '0');
+        if (isset($d['lighting'])) Setting::put('showroom_lighting', $d['lighting']);
         foreach (['title', 'subtitle', 'screen_text', 'quality'] as $k) Setting::put('showroom_'.$k, $d[$k]);
         if ($request->hasFile('banner')) {
             if ($old = Setting::get('showroom_banner')) Storage::disk('public')->delete($old);

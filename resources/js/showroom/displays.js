@@ -9,6 +9,8 @@ import { money } from './data.js';
  */
 const CARD = { shelf: { w: 0.5, h: 0.56 }, plinth: { w: 0.66, h: 0.74 } };
 const SHELF_ORDER = [1, 2, 0];                       // eye-level shelf first
+/** Ready-made layouts chosen per department in the admin: which shelf rows are used, and whether the first product takes the feature stand. */
+const LAYOUTS = { standard: { rows: [1, 2, 0], feature: true }, gallery: { rows: [1], feature: true }, shelves: { rows: [1, 2, 0], feature: false } };
 
 function wrapText(g, text, maxW, maxLines) {
     const words = String(text).split(/\s+/); const lines = []; let line = '';
@@ -84,11 +86,12 @@ export function createDisplays({ scene, store, departments, q, quality, reducedM
     /* ---- build one display per product (text-only card first, photo later) ---- */
     store.bays.forEach((bay, bi) => {
         const products = (departments[bi]?.products || []).slice(0, maxProducts);
+        const layout = LAYOUTS[departments[bi]?.layout] || LAYOUTS.standard;
         const shelfSlots = [];
-        for (const s of SHELF_ORDER) for (let c = 0; c < 4; c++) shelfSlots.push(bay.slots[s * 4 + c]);
+        for (const s of layout.rows) for (let c = 0; c < 4; c++) shelfSlots.push(bay.slots[s * 4 + c]);
         products.forEach((p, pi) => {
-            const kind = pi === 0 ? 'plinth' : 'shelf';
-            const slot = kind === 'plinth' ? bay.slots[12] : shelfSlots[pi - 1];
+            const kind = layout.feature && pi === 0 ? 'plinth' : 'shelf';
+            const slot = kind === 'plinth' ? bay.slots[12] : shelfSlots[pi - (layout.feature ? 1 : 0)];
             if (!slot) return;
             const dim = CARD[kind], px = pxPerCard[kind];
             const canvas = document.createElement('canvas'); canvas.width = px; canvas.height = Math.round(px * dim.h / dim.w);

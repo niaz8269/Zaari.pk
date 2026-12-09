@@ -18,7 +18,18 @@ const radialTexture = (color = '255,226,168') => {
  * `q` is the quality profile from capability.js. Returns handles for the camera rig, doors, screens and the display slots
  * that later stages fill with real products.
  */
-export function buildShowroom({ scene, q, departments, wordmark, envMap, screenText }) {
+/**
+ * Store-wide lighting looks (chosen in Admin > Virtual store). Only colours and intensity multipliers: positions never change,
+ * so a look cannot move or hide anything, and the quality tier still decides how many lights exist.
+ */
+const LOOKS = {
+    warm: { sky: 0xfff0d8, ground: 0x1a1610, hemi: 1, point: 0xffd9a0, pointK: 1, door: 1, wash: 1 },
+    bright: { sky: 0xffffff, ground: 0x2a2620, hemi: 1.35, point: 0xfff4e6, pointK: 1.2, door: 0.9, wash: 0.8 },
+    evening: { sky: 0xffe0b8, ground: 0x100d09, hemi: 0.62, point: 0xffb870, pointK: 0.85, door: 1.25, wash: 1.4 },
+};
+
+export function buildShowroom({ scene, q, departments, wordmark, envMap, screenText, lighting = 'warm' }) {
+    const look = LOOKS[lighting] || LOOKS.warm;
     const track = { geo: new Set(), mat: new Set(), tex: new Set() };
     const G = (g) => (track.geo.add(g), g);
     const M = (m) => (track.mat.add(m), m);
@@ -181,12 +192,12 @@ export function buildShowroom({ scene, q, departments, wordmark, envMap, screenT
     }
 
     /* ---------------- Light ---------------- */
-    const hemi = new THREE.HemisphereLight(0xfff0d8, 0x1a1610, q.lights === 'minimal' ? 0.9 : 0.55); root.add(hemi);
+    const hemi = new THREE.HemisphereLight(look.sky, look.ground, (q.lights === 'minimal' ? 0.9 : 0.55) * look.hemi); root.add(hemi);
     const pts = q.lights === 'full' ? [[-6.5, 4.3, -3.5], [6.5, 4.3, -3.5], [-6.5, 4.3, 3.5], [6.5, 4.3, 3.5], [0, 3.9, hallZ + 2.0]] : q.lights === 'reduced' ? [[-6, 4.3, 0], [6, 4.3, 0], [0, 3.9, hallZ + 2.0]] : [[0, 4.2, 2]];
-    for (const [x, y, z] of pts) { const p = new THREE.PointLight(WARM, q.lights === 'minimal' ? 55 : 32, 15, 2); p.position.set(x, y, z === 3.5 ? z : z); root.add(p); lights.push(p); }
-    const door = new THREE.PointLight(0xffd9a0, 40, 12, 2); door.position.set(0, 2.6, FZ - 1.6); root.add(door); lights.push(door);
+    for (const [x, y, z] of pts) { const p = new THREE.PointLight(look.point, (q.lights === 'minimal' ? 55 : 32) * look.pointK, 15, 2); p.position.set(x, y, z === 3.5 ? z : z); root.add(p); lights.push(p); }
+    const door = new THREE.PointLight(0xffd9a0, 40 * look.door, 12, 2); door.position.set(0, 2.6, FZ - 1.6); root.add(door); lights.push(door);
     if (q.lights !== 'minimal') {
-        const wash = new THREE.SpotLight(0xffe2b8, 120, 18, Math.PI / 5, 0.6, 1.6); wash.position.set(0, 2.4, FZ + 7); wash.target.position.set(0, 5.1, FZ + 0.4); root.add(wash, wash.target); lights.push(wash);
+        const wash = new THREE.SpotLight(0xffe2b8, 120 * look.wash, 18, Math.PI / 5, 0.6, 1.6); wash.position.set(0, 2.4, FZ + 7); wash.target.position.set(0, 5.1, FZ + 0.4); root.add(wash, wash.target); lights.push(wash);
     }
     // warm spill on the pavement
     const spill = add(root, new THREE.PlaneGeometry(12, 7), basic(0xffd9a0, { map: T(radialTexture('255,214,150')), additive: true, opacity: 0.38 }), 0, 0.012, FZ + 3.4); spill.rotation.x = -Math.PI / 2;
