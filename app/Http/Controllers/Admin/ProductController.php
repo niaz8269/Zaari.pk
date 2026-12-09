@@ -128,7 +128,7 @@ class ProductController extends Controller
             'fit_note' => 'nullable|string|max:255',
             'video_url' => 'nullable|url|max:255',
             'meta_title' => 'nullable|string|max:160',
-            'canonical_url' => 'nullable|url|max:500',
+            'canonical_url' => 'nullable|url|max:500|starts_with:http://,https://',
             'meta_description' => 'nullable|string|max:320',
             'collections' => 'nullable|array', 'collections.*' => 'exists:collections,id',
             'new_images' => 'nullable|array|max:12', 'new_images.*' => 'image|mimes:jpg,jpeg,png,webp|max:6144',

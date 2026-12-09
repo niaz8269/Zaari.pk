@@ -33,7 +33,7 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            'serve' => false,   // the built-in signed-URL file route is not used; private files are only ever read by the app itself
             'throw' => false,
             'report' => false,
         ],

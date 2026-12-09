@@ -130,3 +130,6 @@ Database (migration `2026_12_18_000001_content_and_trust`): `post_categories`, `
 
 ## Step F — Showroom admin v2
 Database: `showroom_sections.layout` (migration `2026_12_19_000001_add_showroom_layout`); lighting is the setting `showroom_lighting`. Layouts (standard / gallery / shelves) are applied in `displays.js`; lighting looks (warm / bright / evening) in `scene/building.js`. Staff preview: `?preview=1` (permission-checked, uncached, noindex, events not recorded). Tests: `tests/Feature/StepF/ShowroomAdminV2Test.php` (11). Full suite 408/408. Guide: `ZAARI_SHOWROOM_ADMIN_GUIDE.md`.
+
+## Step G — Security re-audit
+See `ZAARI_SECURITY_REPORT.md`. Code changes: security headers now global (also on 404s) with safe CSP directives, `public/.htaccess` upload-script guard, `filesystems.local.serve=false`, http/https-only canonical URLs. Server permission fixes applied at deploy. Tests: `tests/Feature/StepG/SecurityTest.php` (14). Full suite 422/422. `npm audit` 0 vulnerabilities; `composer audit --locked` clean.

@@ -18,7 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'staff' => EnsureStaff::class,
             'security.headers' => SecurityHeaders::class,
         ]);
-        $middleware->web(append: [SecurityHeaders::class]);
+        $middleware->append(SecurityHeaders::class);   // global, so 404 and other error pages carry the headers too
         $middleware->redirectGuestsTo(fn (Request $request) => $request->is('admin*') ? route('login', ['to' => 'admin']) : route('login'));
         $middleware->redirectUsersTo(fn (Request $request) => $request->user()?->isStaff() ? route('admin.dashboard') : route('account.dashboard'));
         // Cart cookie is a random token; it must not be encrypted so CartService can read it raw.

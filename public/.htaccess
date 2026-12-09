@@ -19,6 +19,9 @@
 
     RewriteEngine On
 
+    # Uploaded files are never programs: refuse anything under /uploads that looks like a script (including double extensions such as a.php.jpg).
+    RewriteRule ^uploads/.*\.(php|phtml|phar|pht|cgi|pl|py|sh)(\.|$) - [F,NC,L]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
