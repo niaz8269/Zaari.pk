@@ -11,7 +11,7 @@
             @foreach($hero as $n => $h)
             <div x-show="i === {{ $n }}" @if($n) x-cloak @endif x-transition:enter="transition-opacity duration-700" x-transition:enter-start="opacity-0" class="relative flex min-h-[78svh] items-end overflow-hidden lg:min-h-[86vh] lg:items-center">
                 @if($h->image)
-                    <picture>@if($h->image_mobile)<source media="(max-width: 767px)" srcset="{{ \App\Support\Media::url($h->image_mobile) }}">@endif<img src="{{ $h->image_url }}" alt="" data-parallax="0.06" class="hero-media absolute inset-x-0 -top-[8%] h-[116%] w-full object-cover" @if($n === 0) fetchpriority="high" @else loading="lazy" @endif></picture>
+                    <picture>@if($h->image_mobile)<source media="(max-width: 767px)" srcset="{{ \App\Support\Media::srcset($h->image_mobile) ?: \App\Support\Media::url($h->image_mobile) }}" sizes="100vw">@endif<img src="{{ $h->image_url }}" {!! \App\Support\Media::set($h->image, '100vw') !!} alt="" data-parallax="0.06" class="hero-media absolute inset-x-0 -top-[8%] h-[116%] w-full object-cover" @if($n === 0) fetchpriority="high" @else loading="lazy" @endif></picture>
                 @else
                     <div class="absolute inset-0 flex items-center justify-end bg-gradient-to-br from-charcoal to-ink"><img src="{{ asset('brand/zaari-symbol-gold.svg') }}" alt="" class="mr-[8%] hidden w-[34%] max-w-md opacity-20 lg:block"></div>
                 @endif
@@ -35,7 +35,7 @@
                 </div>
                 @if($h->image && $h->image_mobile)
                 <div class="hero-float pointer-events-none absolute right-[7%] top-1/2 hidden w-[20%] max-w-[300px] -translate-y-1/2 xl:block" aria-hidden="true">
-                    <div class="aspect-[4/5] overflow-hidden border border-ivory/25 shadow-2xl"><img src="{{ \App\Support\Media::url($h->image_mobile) }}" alt="" class="h-full w-full object-cover" loading="lazy"></div>
+                    <div class="aspect-[4/5] overflow-hidden border border-ivory/25 shadow-2xl"><img src="{{ \App\Support\Media::url($h->image_mobile) }}" {!! \App\Support\Media::set($h->image_mobile, '(min-width:1024px) 22vw, 60vw') !!} alt="" class="h-full w-full object-cover" loading="lazy"></div>
                 </div>
                 @endif
             </div>
@@ -93,7 +93,7 @@
                 @php $wide = $loop->first && $collections->count() % 2 === 1; @endphp
                 <div class="{{ $wide ? 'col-span-2 lg:col-span-1' : '' }}">
                 <a href="{{ route('collections.show', $c->slug) }}" data-tilt="3" class="tile group relative block {{ $wide ? 'aspect-[16/10] lg:aspect-[4/5]' : 'aspect-[4/5]' }} overflow-hidden bg-beige">
-                    @if($c->image)<img src="{{ $c->image_url }}" alt="" class="absolute inset-0 h-full w-full object-cover" loading="lazy">@endif
+                    @if($c->image)<img src="{{ $c->image_url }}" {!! \App\Support\Media::set($c->image, '(min-width:1024px) 33vw, 50vw') !!} alt="" class="absolute inset-0 h-full w-full object-cover" loading="lazy">@endif
                     <div class="absolute inset-0 bg-gradient-to-t from-ink/70 via-transparent"></div>
                     <div class="tile-copy absolute inset-x-0 bottom-0 p-4 text-ivory">
                         <h3 class="text-2xl">{{ $c->name }}</h3>
@@ -115,7 +115,7 @@
                 @foreach($cats as $c)
                 <div>
                 <a href="{{ route('category.show', $c->slug) }}" data-tilt="2" class="tile group relative block aspect-square overflow-hidden bg-beige sm:aspect-[16/10]">
-                    @if($c->image)<img src="{{ $c->image_url }}" alt="" class="absolute inset-0 h-full w-full object-cover" loading="lazy">@endif
+                    @if($c->image)<img src="{{ $c->image_url }}" {!! \App\Support\Media::set($c->image, '(min-width:1024px) 33vw, 50vw') !!} alt="" class="absolute inset-0 h-full w-full object-cover" loading="lazy">@endif
                     <div class="absolute inset-0 bg-gradient-to-t from-ink/60 via-transparent"></div>
                     <div class="tile-copy absolute inset-x-0 bottom-0 p-4 text-ivory lg:p-8">
                         <h3 class="text-3xl lg:text-5xl">{{ $c->name }}</h3>

@@ -34,14 +34,14 @@
             <div class="order-2 flex gap-2 overflow-x-auto md:order-1 md:flex-col md:overflow-visible" role="tablist" aria-label="Product images">
                 <template x-for="(img, n) in list" :key="img.url + n">
                     <button type="button" role="tab" :aria-selected="i === n" @click="i = n" class="thumb h-20 w-16 shrink-0 border bg-white md:h-24 md:w-full" :class="i === n ? 'border-ink' : 'border-transparent opacity-70 hover:opacity-100'" :aria-label="'Image ' + (n + 1)">
-                        <img :src="img.url" :alt="img.alt" width="64" height="80" class="h-full w-full object-cover" loading="lazy">
+                        <img :src="img.thumb || img.url" :alt="img.alt" width="64" height="80" class="h-full w-full object-cover" loading="lazy">
                     </button>
                 </template>
             </div>
             <div class="order-1 md:order-2">
                 <div class="relative aspect-[4/5] cursor-zoom-in overflow-hidden bg-white" @click="openLightbox()" @touchstart.passive="ts($event)" @touchend.passive="te($event)"
                      @mousemove="zx = ($event.offsetX / $el.offsetWidth) * 100; zy = ($event.offsetY / $el.offsetHeight) * 100" @mouseenter="zoom = true" @mouseleave="zoom = false">
-                    <img x-ref="main" data-gallery-main src="{{ $product->primary_image_url }}" :src="list[i]?.url" :alt="list[i]?.alt" alt="{{ $product->name }}" width="900" height="1125" fetchpriority="high"
+                    <img x-ref="main" data-gallery-main src="{{ $product->primary_image_url }}" {!! \App\Support\Media::set($product->images->first()?->path, '(min-width:1024px) 52vw, 100vw') !!} :srcset="list[i]?.srcset || null" sizes="(min-width:1024px) 52vw, 100vw" :src="list[i]?.url" :alt="list[i]?.alt" alt="{{ $product->name }}" width="900" height="1125" fetchpriority="high"
                          class="h-full w-full object-cover transition-transform duration-200 [view-transition-name:product-hero]" :style="zoom ? `transform: scale(1.9); transform-origin: ${zx}% ${zy}%` : ''">
                     @if($product->onSale())<span class="absolute left-3 top-3 bg-sale px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-white">−{{ $product->discount_percent }}%</span>@endif
                 </div>

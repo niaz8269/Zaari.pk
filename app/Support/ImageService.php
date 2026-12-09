@@ -52,7 +52,64 @@ class ImageService
 
         $path = trim($dir, '/').'/'.Str::random(40).'.webp';
         Storage::disk('public')->put($path, $data);
+        self::makeVariants($path);
 
         return $path;
+    }
+
+    /** Widths of the smaller copies served through srcset. */
+    public const WIDTHS = [480, 800, 1200];
+
+    public static function variantPath(string $path, int $w): string
+    {
+        return preg_replace('/\.[A-Za-z0-9]+$/', ".w{$w}.webp", $path);
+    }
+
+    /**
+     * Write smaller WebP copies (name.w480.webp ...) next to a stored image. Only widths below the
+     * original are written; existing ones are kept. Returns how many files were created.
+     */
+    public static function makeVariants(string $path, bool $force = false): int
+    {
+        if (! self::available() || preg_match('/\.w\d+\.webp$/', $path)) {
+            return 0;
+        }
+        $disk = Storage::disk('public');
+        if (! $disk->exists($path)) {
+            return 0;
+        }
+        $bin = (string) $disk->get($path);
+        $img = @imagecreatefromstring($bin);
+        if (! $img) {
+            return 0;
+        }
+        if (function_exists('exif_read_data') && str_starts_with($bin, "\xFF\xD8")) {
+            $exif = @exif_read_data('data://image/jpeg;base64,'.base64_encode($bin));
+            $rot = [3 => 180, 6 => -90, 8 => 90][$exif['Orientation'] ?? 0] ?? 0;
+            if ($rot && ($r = imagerotate($img, $rot, 0))) {
+                $img = $r;
+            }
+        }
+        $w = imagesx($img);
+        $h = imagesy($img);
+        imagepalettetotruecolor($img);
+        $made = 0;
+        foreach (self::WIDTHS as $target) {
+            $to = self::variantPath($path, $target);
+            if ($target >= $w || (! $force && $disk->exists($to))) {
+                continue;
+            }
+            $small = imagescale($img, $target, (int) round($h * $target / $w), IMG_BICUBIC);
+            if (! $small) {
+                continue;
+            }
+            ob_start();
+            imagewebp($small, null, 78);
+            $disk->put($to, ob_get_clean());
+            unset($small);
+            $made++;
+        }
+
+        return $made;
     }
 }

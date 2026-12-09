@@ -285,6 +285,8 @@ class ShopController extends Controller
             'specs' => $product->specs ?? [],
             'images' => $product->images->map(fn ($i) => [
                 'url' => \App\Support\Media::url($i->path),
+                'srcset' => \App\Support\Media::srcset($i->path),
+                'thumb' => \App\Support\Media::small($i->path, 160),
                 'alt' => $i->alt ?: $product->name,
                 'color_id' => $i->color_value_id,
             ])->values(),
