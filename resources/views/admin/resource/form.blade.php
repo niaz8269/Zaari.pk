@@ -39,6 +39,9 @@
             @error(str_replace('.', '_', $name))<p class="err">{{ $message }}</p>@enderror
         </div>
     @endforeach
+    @if(isset($cfg['fields']['meta_title']))
+        @include('admin.partials.serp-preview', ['titleSel' => 'f_meta_title', 'descSel' => 'f_meta_description', 'fallbackSel' => isset($cfg['fields']['name']) ? 'f_name' : 'f_title', 'slugSel' => 'f_slug', 'path' => ['categories' => '/category/', 'collections' => '/collections/', 'pages' => '/page/', 'posts' => '/journal/'][$cfg['key']] ?? '/'])
+    @endif
     <div class="flex gap-3 pt-2"><button class="btn-dark">Save</button><a href="{{ route('admin.resource.index', $cfg['key']) }}" class="btn-line">Cancel</a></div>
 </form>
 @endsection

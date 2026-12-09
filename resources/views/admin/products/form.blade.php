@@ -97,6 +97,9 @@
             <h2 class="text-2xl">SEO</h2>
             <div><label class="label" for="meta_title">Title</label><input id="meta_title" name="meta_title" class="field" value="{{ $v('meta_title') }}" maxlength="160"></div>
             <div><label class="label" for="meta_description">Description</label><textarea id="meta_description" name="meta_description" rows="2" class="field" maxlength="320">{{ $v('meta_description') }}</textarea></div>
+            @include('admin.partials.serp-preview', ['titleSel' => 'meta_title', 'descSel' => 'meta_description', 'fallbackSel' => 'name', 'slugSel' => 'slug', 'path' => '/product/'])
+            <label class="flex items-start gap-2 text-sm"><input type="checkbox" name="seo_noindex" value="1" class="mt-1" @checked(old('seo_noindex', $p?->seo_noindex))><span>Hide from search engines (noindex, and left out of the sitemap). Sold-out pairs are hidden automatically.</span></label>
+            <div><label class="label" for="canonical_url">Canonical URL (leave empty unless this page duplicates another)</label><input id="canonical_url" name="canonical_url" type="url" class="field" maxlength="500" value="{{ $v('canonical_url') }}">@error('canonical_url')<p class="err">{{ $message }}</p>@enderror</div>
         </section>
     </div>
 

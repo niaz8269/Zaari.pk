@@ -1,6 +1,9 @@
 @extends('layouts.app')
-@section('title', $title)
-@if($intro)@section('description', \Illuminate\Support\Str::limit(strip_tags($intro), 155))@endif
+@php $seoModel = $category ?? $collection ?? null; @endphp
+@section('title', ($seoModel?->meta_title) ?: $title)
+@if($seoModel?->meta_description)@section('description', $seoModel->meta_description)@elseif($intro)@section('description', \Illuminate\Support\Str::limit(strip_tags($intro), 155))@endif
+@include('partials.seo-model', ['m' => $seoModel])
+@if(!empty($seoNoindex))@section('noindex', '1')@endif
 @if($term !== null && $products->isEmpty())@section('noindex', '1')@endif
 @if($term !== null)@section('noindex', '1')@endif
 

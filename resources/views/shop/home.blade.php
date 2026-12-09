@@ -1,6 +1,10 @@
 @extends('layouts.app')
 @section('og_image', $hero->first()?->image_url ?? asset('brand/zaari-wordmark-foil-on-ivory.jpg'))
 
+@push('schema')
+<script type="application/ld+json">{!! json_encode(['@context' => 'https://schema.org', '@type' => 'WebSite', 'name' => 'ZAARI', 'url' => url('/'), 'potentialAction' => ['@type' => 'SearchAction', 'target' => url('/search').'?q={search_term_string}', 'query-input' => 'required name=search_term_string']], JSON_UNESCAPED_SLASHES) !!}</script>
+@endpush
+
 @section('content')
 @foreach($sections as $s)
     @switch($s->type)

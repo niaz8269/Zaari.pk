@@ -128,6 +128,7 @@ class ProductController extends Controller
             'fit_note' => 'nullable|string|max:255',
             'video_url' => 'nullable|url|max:255',
             'meta_title' => 'nullable|string|max:160',
+            'canonical_url' => 'nullable|url|max:500',
             'meta_description' => 'nullable|string|max:320',
             'collections' => 'nullable|array', 'collections.*' => 'exists:collections,id',
             'new_images' => 'nullable|array|max:12', 'new_images.*' => 'image|mimes:jpg,jpeg,png,webp|max:6144',
@@ -163,6 +164,7 @@ class ProductController extends Controller
                 'badges' => array_values(array_filter(array_map('trim', explode(',', (string) ($data['badges'] ?? ''))))),
                 'specs' => $specs, 'fit_note' => $data['fit_note'] ?? null, 'video_url' => $data['video_url'] ?? null,
                 'meta_title' => $data['meta_title'] ?? null, 'meta_description' => $data['meta_description'] ?? null,
+                'seo_noindex' => $request->boolean('seo_noindex'), 'canonical_url' => $data['canonical_url'] ?? null,
             ]);
             if ($data['status'] === 'active' && ! $product->published_at) $product->published_at = now();
             $product->save();

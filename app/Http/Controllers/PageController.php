@@ -69,21 +69,38 @@ class PageController extends Controller
         return view('pages.unsubscribed');
     }
 
+    /**
+     * Only pages that should be found: noindex items, sold-out pairs and thin brand pages are left out.
+     * Built from the database and cached for ten minutes.
+     */
     public function sitemap()
     {
-        $urls = collect([route('home'), route('shop'), route('collections.index'), route('size-guide'), route('faqs'), route('journal')]);
-        $urls = $urls->merge(Category::where('is_active', true)->pluck('slug')->map(fn ($s) => route('category.show', $s)))
-            ->merge(Collection::where('is_active', true)->pluck('slug')->map(fn ($s) => route('collections.show', $s)))
-            ->merge(Page::where('is_published', true)->pluck('slug')->map(fn ($s) => route('page.show', $s)))
-            ->merge(Post::whereNotNull('published_at')->pluck('slug')->map(fn ($s) => route('journal.show', $s)));
-        $products = Product::active()->get(['slug', 'updated_at']);
+        $xml = \Illuminate\Support\Facades\Cache::remember('sitemap.xml', 600, function () {
+            $entries = collect([route('home'), route('shop'), route('collections.index'), route('size-guide'), route('faqs'), route('journal')])
+                ->map(fn ($u) => ['loc' => $u]);
+            if (\App\Support\Showroom::enabled()) {
+                $entries->push(['loc' => route('virtual-store')]);
+            }
+            $mod = fn ($m) => $m->updated_at?->toAtomString();
+            foreach (Category::where('is_active', true)->where('seo_noindex', false)->get(['slug', 'updated_at']) as $c) $entries->push(['loc' => route('category.show', $c->slug), 'lastmod' => $mod($c)]);
+            foreach (Collection::where('is_active', true)->where('seo_noindex', false)->get(['slug', 'updated_at']) as $c) $entries->push(['loc' => route('collections.show', $c->slug), 'lastmod' => $mod($c)]);
+            foreach (Page::where('is_published', true)->where('seo_noindex', false)->get(['slug', 'updated_at']) as $p) $entries->push(['loc' => route('page.show', $p->slug), 'lastmod' => $mod($p)]);
+            foreach (Post::whereNotNull('published_at')->where('published_at', '<=', now())->where('seo_noindex', false)->get(['slug', 'updated_at']) as $p) $entries->push(['loc' => route('journal.show', $p->slug), 'lastmod' => $mod($p)]);
+            foreach (\App\Support\Brands::indexable() as $slug => $b) $entries->push(['loc' => route('brand.show', $slug)]);
+            Product::active()->where('seo_noindex', false)->with(['images', 'variants'])->get()->filter(fn ($p) => $p->in_stock)->each(function ($p) use ($entries, $mod) {
+                $images = $p->images->take(5)->pluck('path')->filter(fn ($x) => $x && ! str_starts_with($x, 'placeholder:'))->map(fn ($x) => \App\Support\Media::url($x))->values()->all();
+                $entries->push(['loc' => route('product.show', $p->slug), 'lastmod' => $mod($p), 'images' => $images]);
+            });
 
-        return response()->view('pages.sitemap', compact('urls', 'products'))->header('Content-Type', 'application/xml');
+            return view('pages.sitemap', ['entries' => $entries])->render();
+        });
+
+        return response($xml, 200, ['Content-Type' => 'application/xml']);
     }
 
     public function robots()
     {
-        $body = "User-agent: *\nDisallow: /admin\nDisallow: /cart\nDisallow: /checkout\nDisallow: /account\nDisallow: /order/\nDisallow: /track/\nDisallow: /search\n\nSitemap: ".url('/sitemap.xml')."\n";
+        $body = "User-agent: *\nDisallow: /admin\nDisallow: /cart\nDisallow: /checkout\nDisallow: /account\nDisallow: /order/\nDisallow: /track/\nDisallow: /search\nDisallow: /wishlist\nDisallow: /unsubscribe/\nDisallow: /whatsapp-optout/\n\nSitemap: ".url('/sitemap.xml')."\n";
 
         return response($body, 200, ['Content-Type' => 'text/plain']);
     }

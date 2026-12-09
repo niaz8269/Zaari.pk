@@ -118,3 +118,6 @@ After it has run for a few minutes, tell me and I will set the queue to the data
 
 ## Not verified
 Live GA4 receipt of events (no GA4 id on the live site yet), real-device behaviour, and the cron job.
+
+## Step C — SEO foundation
+Database: `seo_noindex` and `canonical_url` on products, categories, collections, pages, posts (migration `2026_12_16_000001_add_seo_fields`). New: `App\Support\Brands`, brand route and `ShopController::brand`, `partials/seo-model`, `admin/partials/serp-preview`. Changed: layout (robots value, paginated canonical), listing, product, page, post and home views, sitemap (rewritten, cached), robots.txt (static file removed). Tests: `tests/Feature/StepC/SeoTest.php` (12). Full suite 369/369. Details and validation steps: `ZAARI_SEO_SETUP_GUIDE.md`, Step C section.

@@ -1,6 +1,7 @@
 @extends('layouts.app')
 @section('title', $page->meta_title ?: $page->title)
 @if($page->meta_description)@section('description', $page->meta_description)@endif
+@include('partials.seo-model', ['m' => $page])
 
 @section('content')
 <div class="container-z max-w-3xl pt-10 lg:pt-16">

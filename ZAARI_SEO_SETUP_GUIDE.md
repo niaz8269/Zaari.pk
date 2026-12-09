@@ -39,3 +39,31 @@ How to check: open the site with the browser's Network tab, filter on `collect` 
 
 ## 4. Fonts
 Inter and Cormorant Garamond are served from `/fonts/` on our own domain (Latin subset, `font-display: swap`, two preloaded). No third-party font request is made.
+
+---
+
+# Step C — SEO foundation (built 2026-12-10)
+
+## What changed
+- **robots.txt:** the live site was serving an old static `public/robots.txt` that allowed everything (even `/admin`, `/cart`, `/checkout`) and had **no sitemap line**. That file is removed; `/robots.txt` is now generated: it blocks admin, cart, checkout, account, order and tracking links, search results, wishlist and the unsubscribe links, and points to the sitemap. (The deploy must delete the old file on the server too.)
+- **Per-item SEO fields** on products, categories, collections, pages and journal posts: SEO title, SEO description, **Hide from search engines** (noindex + left out of the sitemap) and **Canonical URL** (only for a page that duplicates another; must be a full URL).
+- **Search-result preview** in those admin forms: a live Google-style snippet with title and description length counters (about 60 and 155 characters fit).
+- **Category and collection pages now actually use their SEO title and description.** Before, those fields could be filled in but were never printed on the page.
+- **Sold-out pairs:** the page stays reachable (old links, customers who saved it) and shows as sold, but is marked `noindex, follow` and dropped from the sitemap until it is back in stock. This differs from the earlier idea of keeping it indexed for 90 days: with one-off thrift pairs a sold page has little search value, and it needs no extra date field. Easy to change if you prefer the 90-day rule.
+- **Sitemap:** includes only pages that should be found (active, not hidden, products in stock, published and already-dated journal posts, the Virtual Store when it is on), adds last-changed dates, adds up to 5 real photos per product (not placeholders), and is cached for 10 minutes.
+- **Paginated lists** (`?page=2`) have their own canonical; sorting and filtering never change it.
+- **Brand pages** at `/brand/<brand>`, built from the brand field on in-stock products only. A brand page exists while at least one pair is in stock, but is offered to search engines (sitemap, indexable) only with **3 or more** pairs, so thin pages are not pushed. The product page links its brand name to it. The list refreshes within 10 minutes.
+- **Structured data:** a `WebSite` block with site search on the home page; the product block now says `UsedCondition` for products sourced from procurement pairs and `NewCondition` otherwise. Organization, Product, BreadcrumbList and BlogPosting blocks already existed.
+
+## How to validate after it is live (you do these; I cannot)
+1. Open `https://zaari.pk/robots.txt` and check the Sitemap line.
+2. Open `https://zaari.pk/sitemap.xml`; it must load and list only products that are in stock.
+3. Google Search Console → Sitemaps → submit `sitemap.xml`; later check "Pages" for "Excluded by noindex" matching what you hid and the sold-out pairs.
+4. Run a product URL through Google's Rich Results Test and a brand/home URL through the Schema Markup Validator; fix anything they flag.
+5. URL Inspection on one product, one category and the home page to confirm "Indexing allowed: Yes".
+
+## Not verified / not done
+- Not tested against Google's own tools or real search results (nothing here can be proven until Google crawls the site).
+- Admin preview script was syntax-checked but not clicked through in a browser.
+- Review rich-result eligibility depends on real reviews; none are invented.
+- Product URLs stay `/product/{slug}` (recommended; no change).

@@ -3,6 +3,9 @@
 @section('description', $product->meta_description ?: \Illuminate\Support\Str::limit(strip_tags($product->short_description ?: $product->description), 155))
 @section('og_type', 'product')
 @section('og_image', $product->primary_image_url)
+@include('partials.seo-model', ['m' => $product])
+{{-- A sold pair keeps its page (so old links and customers still work) but leaves search results until it is back in stock. --}}
+@unless($product->in_stock)@section('noindex', '1')@section('robots', 'noindex, follow')@endunless
 
 @push('schema')
 <script type="application/ld+json">{!! json_encode(array_filter([
@@ -16,7 +19,7 @@
         'lowPrice' => $product->variants->min(fn ($v) => $v->current_price) ?? $product->current_price,
         'highPrice' => $product->variants->max(fn ($v) => $v->current_price) ?? $product->current_price,
         'offerCount' => $product->variants->count(),
-        'availability' => $product->in_stock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock', 'itemCondition' => 'https://schema.org/NewCondition'],
+        'availability' => $product->in_stock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock', 'itemCondition' => \App\Models\Pair::where('product_id', $product->id)->exists() ? 'https://schema.org/UsedCondition' : 'https://schema.org/NewCondition'],
     'aggregateRating' => $product->rating_count > 0 ? ['@type' => 'AggregateRating', 'ratingValue' => $product->rating_avg, 'reviewCount' => $product->rating_count] : null,
 ]), JSON_UNESCAPED_SLASHES) !!}</script>
 <script type="application/ld+json">{!! json_encode(['@context' => 'https://schema.org', '@type' => 'BreadcrumbList', 'itemListElement' => $crumbs->values()->map(fn ($b, $i) => ['@type' => 'ListItem', 'position' => $i + 1, 'name' => $b[0], 'item' => $b[1] ?: url()->current()])->all()], JSON_UNESCAPED_SLASHES) !!}</script>
@@ -51,7 +54,7 @@
 
         {{-- Purchase column --}}
         <div class="lg:sticky lg:top-28 lg:self-start">
-            <p class="eyebrow">{{ $product->brand ?: 'ZAARI' }} @if($product->category) · <a href="{{ route('category.show', $product->category->slug) }}" class="hover:underline">{{ $product->category->name }}</a>@endif</p>
+            <p class="eyebrow">@if($product->brand && \App\Support\Brands::find($product->brand))<a href="{{ route('brand.show', \Illuminate\Support\Str::slug($product->brand)) }}" class="hover:underline">{{ $product->brand }}</a>@else{{ $product->brand ?: 'ZAARI' }}@endif @if($product->category) · <a href="{{ route('category.show', $product->category->slug) }}" class="hover:underline">{{ $product->category->name }}</a>@endif</p>
             <h1 class="mt-2 text-4xl leading-tight lg:text-5xl">{{ $product->name }}</h1>
             <div class="mt-2 flex flex-wrap items-center gap-3 text-xs text-mute">
                 <span>SKU {{ $product->sku }}</span>

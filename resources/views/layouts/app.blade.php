@@ -8,13 +8,13 @@
         $pageTitle = trim($__env->yieldContent('title'));
         $fullTitle = $pageTitle ? (str_contains($pageTitle, 'ZAARI') ? $pageTitle : $pageTitle.' | ZAARI') : 'ZAARI | Premium Footwear in Pakistan';
         $desc = trim($__env->yieldContent('description')) ?: 'ZAARI: premium footwear designed in Pakistan. Considered design, honest materials, nationwide delivery and Cash on Delivery.';
-        $canonical = trim($__env->yieldContent('canonical')) ?: url()->current();
+        $canonical = trim($__env->yieldContent('canonical')) ?: url()->current().((int) request()->query('page') > 1 && request()->routeIs('shop', 'category.show', 'collections.show', 'brand.show', 'journal') ? '?page='.(int) request()->query('page') : '');
         $ogImage = trim($__env->yieldContent('og_image')) ?: asset('brand/zaari-wordmark-foil-on-ivory.jpg');
     @endphp
     <title>{{ $fullTitle }}</title>
     <meta name="description" content="{{ $desc }}">
     <link rel="canonical" href="{{ $canonical }}">
-    @hasSection('noindex')<meta name="robots" content="noindex, nofollow">@endif
+    @hasSection('noindex')<meta name="robots" content="{{ trim($__env->yieldContent('robots')) ?: 'noindex, nofollow' }}">@endif
     <meta property="og:site_name" content="ZAARI">
     <meta property="og:type" content="@yield('og_type', 'website')">
     <meta property="og:title" content="{{ $fullTitle }}">

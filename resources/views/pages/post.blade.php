@@ -3,6 +3,7 @@
 @section('description', $post->meta_description ?: $post->excerpt)
 @section('og_type', 'article')
 @if($post->image)@section('og_image', $post->image_url)@endif
+@include('partials.seo-model', ['m' => $post])
 
 @push('schema')
 <script type="application/ld+json">{!! json_encode(['@context' => 'https://schema.org', '@type' => 'BlogPosting', 'headline' => $post->title, 'datePublished' => $post->published_at?->toAtomString(), 'dateModified' => $post->updated_at->toAtomString(), 'publisher' => ['@type' => 'Organization', 'name' => 'ZAARI'], 'image' => $post->image ? [$post->image_url] : null, 'mainEntityOfPage' => url()->current()], JSON_UNESCAPED_SLASHES) !!}</script>

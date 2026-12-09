@@ -1,10 +1,7 @@
 <?php echo '<?xml version="1.0" encoding="UTF-8"?>'; ?>
 
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-@foreach($urls as $u)
-<url><loc>{{ $u }}</loc></url>
-@endforeach
-@foreach($products as $p)
-<url><loc>{{ route('product.show', $p->slug) }}</loc><lastmod>{{ $p->updated_at->toAtomString() }}</lastmod></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+@foreach($entries as $e)
+<url><loc>{{ $e['loc'] }}</loc>@if(!empty($e['lastmod']))<lastmod>{{ $e['lastmod'] }}</lastmod>@endif @foreach(($e['images'] ?? []) as $img)<image:image><image:loc>{{ $img }}</image:loc></image:image>@endforeach</url>
 @endforeach
 </urlset>

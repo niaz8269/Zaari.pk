@@ -69,6 +69,20 @@ class ShopController extends Controller
         return $this->listing($request, $q, $category->name, $category, $category->description);
     }
 
+    /** Brand landing page: real in-stock products only; thin brands (fewer than Brands::MIN_INDEXED) stay out of search results. */
+    public function brand(Request $request, string $slug)
+    {
+        $brand = \App\Support\Brands::find($slug);
+        abort_unless($brand, 404);
+        if (\Illuminate\Support\Str::slug($slug) !== $slug) {
+            return redirect()->route('brand.show', \Illuminate\Support\Str::slug($slug), 301);
+        }
+        $q = $this->cardQuery()->whereIn('brand', $brand['names']);
+
+        return $this->listing($request, $q, $brand['name'], null, 'Footwear by '.$brand['name'].', available now at ZAARI.')
+            ->with('seoNoindex', $brand['count'] < \App\Support\Brands::MIN_INDEXED);
+    }
+
     public function collections()
     {
         $collections = Collection::where('is_active', true)->orderBy('position')->withCount(['products' => fn ($q) => $q->where('status', 'active')])->get();
